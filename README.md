@@ -10,12 +10,12 @@ and the core's inputs, outputs and certificates; a verifier that shares no code 
 repository also holds the governance training and evaluation code, encrypted (CKKS) and two-party inference
 experiments, and the job scripts used to train on the RedCLARA / CEDIA BELLA II A100 testbed.
 
-Paper: [A tool-grounded small open model for public and investment decisions in Latin America: a certified deterministic core and signed answer receipts](https://www.ladp.io/papers/a-small-open-model-for-public-decisions.pdf)
-(Marcus Alburez, Futuros Institute, 2026).
+Paper: [A Small Open Model for Public and Investment Decisions in Latin America: Cited, Auditable Answers over a Certified Deterministic Core](https://www.ladp.io/papers/a-small-open-model-for-public-decisions.pdf)
+(Marcus Alburez, 2026).
 
 ## Headline results
 
-From the paper's abstract: on 300 held-out items the adapter reached **0.880** strict accuracy, 95% interval
+From the paper: on 300 held-out items the adapter reached **0.880** strict accuracy, 95% interval
 [0.840, 0.917], against **0.597** for its base model given nine examples. With the same tools and examples,
 **Claude Opus** and **Grok 4.7** scored **0.893** and **0.857**. The interval of each paired difference included
 zero, so the test detected no difference and does not establish equivalence.

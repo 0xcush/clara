@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it using these metadata."
-title: "A tool-grounded small open model for public and investment decisions in Latin America: a certified deterministic core and signed answer receipts"
+title: "A Small Open Model for Public and Investment Decisions in Latin America: Cited, Auditable Answers over a Certified Deterministic Core"
 type: software
 authors:
   - family-names: Alburez
