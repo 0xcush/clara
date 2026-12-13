@@ -1,0 +1,120 @@
+# GRPO on the Gemma 4 E4B governance SFT adapter (one new LoRA on the merged SFT policy). Reached through
+# run.sh's lora stage: lora_smoke.py hands a [grpo] config to grpo_job.py. Train split only, the E4B eval
+# job's shot pool. The snapshot is the repo pin (source = "repo"), loaded once before the loop.
+#
+#   bash bella/run.sh lora --config bella/jobs/grpo-gemma-4-e4b-gov.toml --max-minutes 270 --assistant-disabled-confirmed
+#
+# The SFT ciphertext is sealed to the SFT job's recipient. This job opens it only when
+# keys/jobs/grpo-gemma-4-e4b-gov.recipient is that same line (the E4B eval job is set up the same way).
+# Dropout is 0 so the policy that samples and the policy whose log-probs are scored are one module.
+# Generate stays unmerged. The step cap is large on purpose: the 270-minute chunk ends the session first.
+
+[job]
+name = "grpo-gemma-4-e4b-gov"
+allowed_models = ["google/gemma-4-E4B-it"]
+bound_recipient = true
+
+[model]
+id = "google/gemma-4-E4B-it"
+revision = "4ecc2ba63bcac23ba4a767fc87025b1450f84c9c"
+url = "https://huggingface.co/google/gemma-4-E4B-it"
+licence = "Apache-2.0; the adapter is a Derivative Work"
+licence_name = "Apache-2.0"
+licence_url = "https://ai.google.dev/gemma/docs/gemma_4_license"
+prohibited_use_url = ""
+terms_accepted = ""
+gated = false
+token_env = "HF_TOKEN"
+dtype = "bfloat16"
+attn_implementation = "eager"
+
+[adapter]
+config = "sft-gemma-4-e4b-gov.toml"
+run = "sft-gemma-4-e4b-gov"
+step = 312
+sha256 = "84494af531d5357d5c117210ef5d7b3ce11da555d9f9ee35b78e7ba29eeb7cf6"
+
+[items]
+# The train split of the gov-sft-v1 build, the E4B eval job's shot pool (its [items.shots] pin), not the
+# span file the SFT job trains on. json-tools/1 items, none private, licences CC-BY-4.0 and CC-BY-SA-4.0.
+repo_type = "model"
+id = "futuros/clara"
+revision = "2c6de87b9250109dd49144d06219c81a3df089c1"
+file = "data/gov-sft-v1/train.jsonl"
+sha256 = "0abf98806042ef50533f8c5f2d92e5ebce3f94e893c40993eb3745c917773385"
+url = "https://huggingface.co/futuros/clara"
+licence = "CC-BY-SA-4.0 (V-Dem v16 items) and CC-BY-4.0 (World Bank items)"
+licence_url = "https://creativecommons.org/licenses/by-sa/4.0/"
+provenance = "synthetic by our own code (training/) from World Bank WGI (CC BY-4.0) and V-Dem v16 (CC BY-SA-4.0); not model output"
+allowed_licences = ["CC-BY-4.0", "CC-BY-SA-4.0"]
+
+[snapshot]
+# source = "repo": the files are on futuros/clara under data/gov-snapshot-v1/, the pin the 12B eval job
+# uses after the World Bank API started returning 502s (2026-11-12). Loaded once, before the first rollout.
+manifest = "training/sources/manifest.json"
+vdem_manifest = "training/sources/vdem_manifest.json"
+source = "repo"
+prefix = "gov-snapshot-v1"
+revision = "3a6b8383157266602739d5be5bc6ec6c78ef80bf"
+seed = 20261107
+
+[grpo]
+steps = 10000
+group_size = 4
+max_new_tokens = 384
+temperature = 1.0
+max_turns = 6
+max_prompt_tokens = 3072
+ppo_epochs = 2
+kl_beta = 0.04
+clip_eps = 0.2
+format = "gemma4-it"
+template_key = "gemma-4-E4B-it"
+enums = "scope"
+
+[lora]
+r = 16
+alpha = 32
+dropout = 0
+target_modules = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+target_within = "model.language_model"
+
+[train]
+max_seq_len = 3584
+micro_batch = 1
+grad_accum = 1
+gradient_checkpointing = true
+optimizer = "adamw"
+lr = 1e-5
+weight_decay = 0.0
+schedule = "constant"
+warmup_ratio = 0.0
+epochs = 1
+max_grad_norm = 1.0
+seed = 1234
+deterministic = true
+cublas_workspace_config = ":4096:8"
+loss_chunk_tokens = 1024
+
+[checkpoint]
+every_steps = 20
+every_minutes = 10
+chunk_minutes = 270
+keep_local = 2
+hub_repo = "futuros/clara"
+
+[memory]
+limit_gib = 36.0
+
+[dry_run]
+hidden_size = 64
+intermediate_size = 128
+num_hidden_layers = 2
+num_attention_heads = 4
+num_key_value_heads = 2
+head_dim = 16
+max_seq_len = 64
+max_new_tokens = 8
+group_size = 2
+steps = 2
+items_per_split = 2

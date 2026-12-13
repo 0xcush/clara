@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://futuros.xyz/clara/receipts/schemas/statement-v0.schema.json",
+  "title": "in-toto Statement v1 carrying a Clara receipt v0",
+  "description": "https://github.com/in-toto/attestation/blob/main/spec/v1/statement.md, restricted to one subject, the answer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["_type", "subject", "predicateType", "predicate"],
+  "properties": {
+    "_type": {"const": "https://in-toto.io/Statement/v1"},
+    "subject": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "digest"],
+        "properties": {
+          "name": {"const": "answer"},
+          "digest": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sha256"],
+            "properties": {"sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64}}
+          }
+        }
+      }
+    },
+    "predicateType": {"const": "https://futuros.xyz/clara/receipt/v0"},
+    "predicate": {"$ref": "https://futuros.xyz/clara/receipts/schemas/receipt-v0.schema.json"}
+  }
+}

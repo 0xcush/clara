@@ -1,0 +1,244 @@
+# Governance LoRA sweep on Qwen/Qwen3.5-4B, the proxy for the Qwen3.5-9B SFT (sft-qwen3-5-9b-gov.toml): eight short
+# runs at one token budget, each scored on the same dev items, ranked in one encrypted results file
+# (sweep_job.py). The winners' knobs and family weights carry over to the 9B run.
+#
+#   bash bella/run.sh lora --config bella/jobs/sweep-qwen35-gov.toml --max-minutes 360 --assistant-disabled-confirmed
+#
+# Two 360-min chunks, the second resumed from the hub (see [checkpoint]).
+#
+# Every data pin is set. The job recipient is keys/jobs/sweep-qwen35-gov.recipient; another identity is refused
+# before any download.
+#
+# Licence: Apache-2.0, ungated, no use policy beyond the licence. Adapters are Derivative Works trained on
+# CC-BY-SA-4.0 (V-Dem) and CC-BY-4.0 (World Bank) items, labelled CC-BY-SA-4.0; they and the results stay
+# age-encrypted and private.
+
+[job]
+name = "sweep-qwen35-gov"
+allowed_models = ["Qwen/Qwen3.5-4B"]
+bound_recipient = true
+
+[model]
+id = "Qwen/Qwen3.5-4B"
+# The smallest Qwen3.5 instruct checkpoint whose chat template, tokenizer config and tokenizer are byte-identical to
+# Qwen3.5-9B's pins (training/sources/qwen35.json): at this revision chat_template.jinja is git blob a585dec8 (7,756
+# B), tokenizer_config.json eda48d3e (16,710 B), tokenizer.json LFS 5f9e4d49 (12,807,982 B), the 9B's own ids, read
+# from https://huggingface.co/api/models/Qwen/Qwen3.5-4B/tree/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a on 2026-11-14.
+# So the qwen35-it rows render as they do for the 9B, and eval_job.model_templates holds the 4B's own files to the 9B
+# key's pins. Qwen3.5-0.8B and -2B (same tokenizer.json) ship a template whose generation prompt defaults to thinking
+# off and spells the branch the other way (sha256 273d8e0e, not the pin), so they are not the same template.
+# Model card: https://huggingface.co/Qwen/Qwen3.5-4B (license: apache-2.0, base_model Qwen/Qwen3.5-4B-Base).
+# Qwen3_5ForConditionalGeneration, two safetensors shards, 9,319,737,856 B of tensors (model.safetensors.index.json
+# total_size) with the vision tower and the MTP head; AutoModelForCausalLM loads the text model only.
+revision = "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"
+url = "https://huggingface.co/Qwen/Qwen3.5-4B"
+licence = "Apache-2.0; the adapter is a Derivative Work"
+licence_name = "Apache-2.0"
+licence_url = "https://huggingface.co/Qwen/Qwen3.5-4B/blob/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/LICENSE"
+prohibited_use_url = ""
+terms_accepted = ""
+gated = false
+token_env = "HF_TOKEN"
+dtype = "bfloat16"
+attn_implementation = "eager"
+
+[data]
+# Governance SFT set v2 rendered as qwen35-it, the 9B SFT job's pins (maintainer, 2026-11-14). eval_items is above
+# the dev file's length, so lora.py's dev loss covers every dev row. The dev file is training/'s dev split, never an
+# evals/ gold set (data rules 1).
+format = "qwen35-it-spans"
+repo_type = "model"
+id = "futuros/clara"
+revision = "3ad7a55802c746aea49843637e6916a984e9504d"
+file = "data/gov-sft-v2/train.qwen35-it.jsonl"
+sha256 = "ee686b171bc7a4beb0fbed6d6bfe8bb04145f51a6d5a5b601ef91187973c9749"
+dev_file = "data/gov-sft-v2/dev.qwen35-it.jsonl"
+dev_sha256 = "de541a1609fe92c7cf94459fd477d5a593899f1da67aff5022b076dff72b35f2"
+url = "https://huggingface.co/futuros/clara/tree/3ad7a55802c746aea49843637e6916a984e9504d/data/gov-sft-v2"
+licence = "CC-BY-SA-4.0 (V-Dem v16 items) and CC-BY-4.0 (World Bank items)"
+licence_url = "https://creativecommons.org/licenses/by-sa/4.0/"
+# data rule 2: every target written by training/'s own code from open data, no model output. V-Dem: Coppedge et
+# al. 2026, "V-Dem Country-Year Dataset v16", doi 10.23696/vdemds26.
+provenance = "synthetic by our own code (training/) from World Bank WGI (CC BY-4.0) and V-Dem v16 (CC BY-SA-4.0); not model output"
+allowed_licences = ["CC-BY-4.0", "CC-BY-SA-4.0"]
+eval_items = 100000
+
+[lora]
+# The 9B job's adapter: the same ten target names exist in the 4B's text model (32 layers, 24 Gated DeltaNet and 8
+# full attention, hidden 2,560). At r = 16, 30,474,240 LoRA parameters of 4,205,751,296 in the text model
+# (lora.meta_counts on this revision's config.json); r = 8 and 32 give 15,237,120 and 60,948,480.
+r = 16
+alpha = 32
+dropout = 0.05
+target_modules = ["q_proj", "k_proj", "v_proj", "o_proj", "in_proj_qkv", "in_proj_z", "out_proj", "gate_proj",
+                  "up_proj", "down_proj"]
+target_within = "model.layers"
+
+[train]
+# The 9B job's recipe; epochs counts passes over each run's draw, which [sweep] tokens sizes. max_seq_len is the 9B
+# job's 5,248 (#197): gov-sft-v2's longest train item is 5,141 Qwen3.5 tokens (data/gov-sft-v2/DATASHEET.md, the
+# 4B's tokenizer.json being the 9B's), so no item is dropped and every family can be drawn.
+#
+# Memory at micro_batch 1, max_seq_len 5,248, gradient checkpointing, loss in 1,024-token chunks
+# (lora.memory_estimate on this revision's config.json; GiB = 2^30 B):
+#   weights        4,205,751,296 text-model params x 2 B (bf16)                        7.83
+#   LoRA + AdamW   30,474,240 x 16 B (fp32 weight, gradient, two moments)               0.45
+#   logits         1,024 x 248,320 vocab x 10 B (bf16, fp32 upcast, fp32 gradient)      2.37
+#   checkpoints    32 layers x 5,248 x 2,560 hidden x 2 B                               0.80
+#   live layer     eager scores 16 heads x 5,248^2 x 8 B = 3.28, MLP 5,248 x 9,216
+#                  x 8 B = 0.36, residual 5,248 x 2,560 x 24 B = 0.30                   3.94
+#   estimate                                                                           15.40
+# 15.17 at r = 8, 15.85 at r = 32. Not in the estimate: the Gated DeltaNet torch path's recomputed layer, about
+# 1.0 GiB as for the 9B (the same 32 value heads of 128 in its linear-attention layers, so the same fp32 copies and
+# per-chunk states at 5,248 tokens (derived: the 9B job's arithmetic)); the CUDA context, about 0.5 GiB. About
+# 17.4 GiB at most against an A100-40GB's 39.4 GiB less the gate's 2 GiB.
+max_seq_len = 5248
+micro_batch = 1
+grad_accum = 16
+gradient_checkpointing = true
+optimizer = "adamw"
+lr = 1e-4
+weight_decay = 0.0
+schedule = "cosine"
+warmup_ratio = 0.03
+epochs = 1
+max_grad_norm = 1.0
+seed = 1234
+deterministic = true
+cublas_workspace_config = ":4096:8"
+loss_chunk_tokens = 1024
+
+[checkpoint]
+every_steps = 25
+every_minutes = 10
+# Two 360-min chunks on 8 h sessions, the second resumed from the hub. On the testbed, Nov 2026, launch.py measured
+# "session time left ~7h14m of 8h (operator); need ~485m for one chunk" and refused a 450-min chunk
+# (refuse:session-short): an 8 h session reaches the kernel with 7h10m to 7h20m left (queue, venv, downloads). 360
+# plus launch.py's rerun margin (suite 20, run 1 5, stop 10) is 395 min, inside 7h10m. Checkpoints every 25 steps and
+# the sweep record (finished runs, the base dev pass) carry the sweep across sessions.
+chunk_minutes = 360
+keep_local = 2
+hub_repo = "futuros/clara"
+
+[memory]
+limit_gib = 36.0
+
+[dry_run]
+hidden_size = 64
+intermediate_size = 128
+num_hidden_layers = 2
+num_attention_heads = 4
+num_key_value_heads = 2
+head_dim = 16
+records = 3200
+max_seq_len = 64
+interrupt_at_step = 150
+
+[sweep]
+# Input tokens per run (sweep_job.resample): every run trains on 2,000,000 tokens, about 907 gov-sft-v2 train items at
+# their mean of 2,205 Qwen3.5 tokens (data/gov-sft-v2/DATASHEET.md, as sft-qwen3-5-9b-gov.toml quotes it), drawn as
+# 912 rows, 57 steps of 16 (derived), against the 9B run's 5,000. A run weighting long families (memo) draws fewer rows.
+# Wall time per run on the A100 (derived):
+#   training     2.01M tokens at 1,500 tok/s (assumed: the E4B governance run's measured 1,507;
+#                3.57e9 non-embedding parameters here against about 4e9 there, but 5,248-token rows and the Gated
+#                DeltaNet torch path may be slower, and the first run's tok_s_median replaces this)      22.4 min
+#   dev loss     after training, 2,000 rows (build.py DEFAULT_DEV; the v2 build set no --dev) x 2,205 tokens
+#                (assumed: the train mean) = 4.41M, at about 6,000 tok/s forward (derived: a checkpointed
+#                training step costs about four forward passes)                                         12.3 min
+#   scoring      4 items x 13 families (build.mix_for(("appraisal", "fiscal")), the v2 verticals
+#                (assumed: all 13 in the dev split)) at 13.5 s (assumed: the E4B eval's 1,200 items
+#                in one 270-min chunk)                                                                  11.7 min
+#   loads        the model twice                                                                         3 min
+# About 49 min a run. The base model's dev pass ("before", 12.3 min) is the same for every run on the same dev rows
+# (an untrained adapter adds zero), so the first run computes it, the sweep record keeps it, and later runs and
+# resumed sessions reuse it. Eight runs: 8 x 49.4 + 12.3 = 408 min, about 6.8 h, two 360-min chunks resumed from
+# the hub ([checkpoint]: a 450-min chunk cannot start in an 8 h session, measured on the testbed, Nov 2026).
+# [items] per_family stays at 4: 8 a family would add 11.7 min, about 61 min a run and 501 min for eight, past the
+# 60-min bar.
+tokens = 2000000
+seed = 20261114
+
+[sweep.dry_run]
+tokens = 1000
+records = 192
+dev_items = 40
+per_family = 1
+max_new_tokens = 8
+
+# Runs with the same family weights and max_seq_len draw the same rows, so baseline, lr and rank runs differ only in
+# the knob. Rank runs keep alpha = 2r, the base's scale. Weight 2 doubles a family's odds per draw against the rest.
+# No composite-heavy run: out of this sweep's scope (maintainer, 2026-11-14), set before composite items
+# landed (#203).
+[[sweep.run]]
+id = "baseline"
+note = "the 9B job's recipe"
+
+[[sweep.run]]
+id = "lr-half"
+lr = 5e-5
+
+[[sweep.run]]
+id = "lr-double"
+lr = 2e-4
+
+[[sweep.run]]
+id = "rank-8"
+r = 8
+alpha = 16
+
+[[sweep.run]]
+id = "rank-32"
+r = 32
+alpha = 64
+
+[[sweep.run]]
+id = "memo-x2"
+family_weights = { memo = 2.0 }
+
+[[sweep.run]]
+id = "appraisal-x2"
+family_weights = { appraisal = 2.0 }
+
+[[sweep.run]]
+id = "fiscal-x2"
+family_weights = { fiscal = 2.0 }
+
+[items]
+# The scoring set: training/'s json-tools/1 dev split of the same gov-sft-v2 build (the rows the qwen35-it dev file
+# renders), per_family items of each family by sha256("<sample_seed>:dev:<id>"). Never an evals/ gold set or the
+# real-question private set (data rules 1 and 4): a row flagged private refuses the job.
+repo_type = "model"
+id = "futuros/clara"
+# The maintainer's upload of 2026-11-15, child of 3ad7a558; the qwen35-it train and dev files are unchanged there.
+revision = "57f84fd55e5e95587bf12ab0f76c639a793f432d"
+url = "https://huggingface.co/futuros/clara"
+file = "data/gov-sft-v2/dev.jsonl"
+sha256 = "b1d70c26f8aeeadec74a00aa677c74057791c900d62acac81156b4ff58f18827"
+licence = "CC-BY-SA-4.0 (V-Dem v16 items) and CC-BY-4.0 (World Bank items)"
+licence_url = "https://creativecommons.org/licenses/by-sa/4.0/"
+provenance = "synthetic by our own code (training/) from World Bank WGI (CC BY-4.0) and V-Dem v16 (CC BY-SA-4.0); not model output"
+allowed_licences = ["CC-BY-4.0", "CC-BY-SA-4.0"]
+per_family = 4
+sample_seed = 20261114
+
+[snapshot]
+# The governance evals' snapshot (eval-qwen3-5-9b-gov.toml): the manifests in evalpack/ and their pinned files on
+# futuros/clara under data/gov-snapshot-v1/ at this revision. seed draws the training mask and must be the seed the
+# gov-sft-v2 build used (--seed 20261107); env.check refuses items whose roots are not this view's.
+manifest = "training/sources/manifest.json"
+vdem_manifest = "training/sources/vdem_manifest.json"
+source = "repo"
+prefix = "gov-snapshot-v1"
+revision = "3a6b8383157266602739d5be5bc6ec6c78ef80bf"
+seed = 20261107
+
+[eval]
+# The 9B eval's tools-lora condition: the qwen35-it template (thinking off), greedy, zero-shot.
+format = "qwen35-it"
+template_key = "qwen3.5-9b"
+enums = "scope"
+max_turns = 6
+max_new_tokens = 1024
+seed = 0
+n_boot = 1000
+report_seed = 20261108

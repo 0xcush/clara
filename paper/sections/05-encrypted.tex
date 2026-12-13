@@ -1,0 +1,301 @@
+\section{Encrypted computation}
+\label{sec:encrypted}
+
+The core of \S\ref{sec:core} computes in the clear. This section measures what it costs to compute aggregates,
+indicators and a small model's inference without the evaluator seeing the inputs, under CKKS and under two-party
+computation (2PC) on the same weights and inputs, and states what encrypting testbed outputs at rest protects.
+Table~\ref{tab:enc-settings} gives the four settings, the adversary each is meant to stop and what was and was not
+measured. Every number was measured on the key-host CPU, in one process for CKKS and over loopback for 2PC; none on the
+A100 or over a wide-area network.
+
+\begin{table}[t]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{p{0.72in}p{1.3in}p{1.3in}p{1.3in}}
+    \toprule
+    \raggedright Setting & \raggedright Adversary & \raggedright Measured & \raggedright Not measured \tabularnewline
+    \midrule
+    \raggedright Plaintext & \raggedright none excluded: the host sees inputs and weights & \raggedright accuracy of
+    the reference models; latency as a bound only & \raggedright a plaintext latency figure \tabularnewline\addlinespace
+    \raggedright Packed outputs at rest & \raggedright a reader of the testbed's storage, the Hugging Face repository
+    or the remote-store push, without either identity & \raggedright packer and preflight tested; every run reported here
+    came down as age files & \raggedright a per-run audit; any protection during a live session \tabularnewline\addlinespace
+    \raggedright CKKS & \raggedright an honest-but-curious evaluator holding ciphertexts and evaluation keys &
+    \raggedright error and latency on key-host CPU, key holder and evaluator in one process & \raggedright protection
+    between separate parties; GPU runs; shared decryptions \tabularnewline\addlinespace
+    \raggedright 2PC & \raggedright one semi-honest, statically corrupted party; a trusted dealer & \raggedright
+    agreement, error, latency, rounds and bytes over loopback & \raggedright WAN latency; malicious parties; a
+    dealer-free protocol \tabularnewline
+    \bottomrule
+  \end{tabular}
+  \caption{The four confidentiality settings of this section, the adversary each is meant to stop, and what the
+    measurements do and do not cover. Who holds which key, weight and input is in Table~\ref{tab:enc-holders}.}
+  \label{tab:enc-settings}
+\end{table}
+
+% claim C25
+\paragraph{Position.}
+Budget and investment inputs are often ones a ministry will not show whoever computes on them: draft
+allocations, a demand scenario, a fiscal position before publication. Shared public compute such as BELLA II
+is readable by its administrators, and sovereignty favours keeping keys with the data owner. Our position, not a
+security result, is that computing on encrypted data is worth its cost here under three conditions: the inputs are
+ones the data owner would not show the host; the computation is an aggregate or a small model of the size measured
+below; and a latency of seconds per batch (CKKS) or about a millisecond per input on one machine (2PC) is acceptable
+for the decision at hand. The position rests on the costs below against plaintext on the same model and inputs
+(Table~\ref{tab:enc-compare}), which are key-host CPU and loopback numbers only. It does not extend to the planner model
+of \S\ref{sec:model}, which is not run under encryption, or to a wide-area network, where nothing was measured. The
+comparison table is assembled by hand from the two benchmark reports, since its generator does not exist yet.
+
+\begin{table}[t]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{p{0.72in}p{0.74in}p{0.66in}p{0.66in}p{0.86in}p{0.82in}}
+    \toprule
+    \raggedright Setting & \raggedright Secret key & \raggedright Weights & \raggedright Inputs & \raggedright The other side sees & \raggedright Label \tabularnewline
+    \midrule
+    \raggedright Plaintext (testbed) & \raggedright none & \raggedright host, clear & \raggedright host, clear & \raggedright everything & \raggedright none; public or synthetic data only \tabularnewline\addlinespace
+    \raggedright CKKS & \raggedright data owner & \raggedright evaluator, clear & \raggedright data owner, encrypted & \raggedright ciphertexts, evaluation keys, weights & \raggedright proven: IND-CPA under decision-RLWE; not IND-CPA$^{\mathrm{D}}$ \tabularnewline\addlinespace
+    \raggedright 2PC & \raggedright none (dealer triples) & \raggedright P0 & \raggedright P1 & \raggedright masked openings, output logits, shapes & \raggedright proven: semi-honest, trusted dealer, one corruption; not audited \tabularnewline\addlinespace
+    \raggedright Packed outputs & \raggedright key-host identity; job identity (operator, node tmpfs in session) & \raggedright age ciphertext at rest & \raggedright public or synthetic, clear on the node & \raggedright ciphertext and metadata; in a live session, everything & \raggedright proven for file content under age's assumptions \tabularnewline\addlinespace
+    \bottomrule
+  \end{tabular}
+  \caption{Confidentiality settings: who holds the keys, the weights and the inputs, and what the party
+    computing or storing sees; Figure~\ref{fig:threat-model} draws the same settings. In every measured CKKS run the key holder and the evaluator share one process,
+    so those runs measure cost and error, not protection.}
+  \label{tab:enc-holders}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \input{figures/threat_model}
+  \caption{The settings of Table~\ref{tab:enc-holders} as parties and channels: what crosses between the data
+    owner, the evaluator or the two computing parties, and the dealer that supplies the 2PC triples. In the
+    plaintext and packed-output columns the BELLA II node and its administrators see the clear data for the length
+    of a session.}
+  \label{fig:threat-model}
+\end{figure}
+
+% claim C26
+\paragraph{CKKS.}
+All CKKS \cite{cheon2017ckks} numbers come from TenSEAL 0.3.18 \cite{benaissa2021tenseal}, a wrapper of
+SEAL. OpenFHE \cite{albadawi2022openfhe} is a second backend for key host comparisons only, since its wheels do not
+import on the node's Python. The data owner generates keys, encrypts and alone decrypts; the evaluator holds ciphertexts, the
+public evaluation keys and the model or coefficients in the clear (Table~\ref{tab:enc-holders}).
+\textbf{Claim (proven, inherited; CKKS IND-CPA).} \emph{Assume decision-RLWE \cite{lyubashevsky2010rlwe} is hard
+at the parameters TenSEAL reports: $N = 2^{14}$, a uniform ternary secret, error width 3.2 and a modulus chain
+within the 128-bit classical bound \cite{albrecht2021hestandard} that SEAL enforces when its context is built at
+security level \texttt{tc128} (128-bit classical); and assume honest-but-curious parties. Then CKKS is
+IND-CPA: an evaluator holding ciphertexts and evaluation keys but not the secret key learns nothing about the
+encrypted inputs beyond their size.}
+The reduction is the scheme's own, inherited from the cited work and not proved here; we state its assumptions
+and check the parameters. $\log_2 QP$ is 160 for
+the depth-1 aggregates, 280 for the depth-4 Neumann series and 436 for the attention block, against 438 at
+$N = 2^{14}$, and the benchmark labels a row only when the backend reported $N$ and every prime (OpenFHE rows
+carry no claim). CKKS is not IND-CPA$^{\mathrm{D}}$: decryption returns the message plus key-dependent noise,
+and decryptions shared with an adversary can reveal the key \cite{li2021indcpad}. We apply no noise flooding,
+so decrypted outputs go only to the key holder. Nothing authenticates the evaluator's output, circuit privacy
+is not claimed, and in every measured run key holder and evaluator are one process.
+
+% claim C18
+\paragraph{2PC.}
+The protocol is a minimal one of our own, neither CrypTen \cite{knott2021crypten} nor MP-SPDZ
+\cite{keller2020mpspdz}. P0 holds the weights and P1 the inputs, additively shared over $\mathbb{Z}_{2^{64}}$
+in fixed point with 16 fractional bits. Products use Beaver triples \cite{beaver1991circuit}
+from a dealer with a CSPRNG (the benchmark
+refuses a seed), each followed by SecureML local truncation
+\cite{mohassel2017secureml}; the GELU stand-in is the CKKS polynomial, its
+range and coefficients public.
+\textbf{Claim (proven, inherited; 2PC).} \emph{Assume semi-honest, static corruption of at most one of P0 and P1, and a
+trusted dealer that colludes with neither. Then one party's view of the 2PC MLP inference reveals nothing about
+the other's inputs or weights beyond the output logits and public shapes, up to the truncation failure
+probability.} Each multiplication opens only triple-masked values, simulatable under these assumptions. With
+ring width 64, value width 40 and truncation by 16 bits, SecureML's theorem gives a per-truncation failure
+probability of $2^{-23}$ and, on success, an error of at most $2^{-16}$. The argument is the protocols',
+inherited and not re-proven; the implementation is not audited. A dealer colluding with a party opens the
+other's values, and the logits both parties learn permit query-based model extraction.
+
+% claim C30
+\paragraph{Encrypt at rest.}
+Only public or synthetic data is in the clear on the testbed, so encryption protects what runs produce
+(checkpoints, adapters, logs, reports), not their inputs. Every file a run leaves must be an age file with the
+two X25519 stanzas \texttt{bella/pack.py} writes or on the cleartext list of \texttt{bella/pack-policy.toml}
+(bundle code at its manifest hash, the launcher notebook, version strings, and the platform's own files, which
+the platform's save pushes and we do not control). \texttt{bella/preflight.py} checks this on the node before the
+remote-store push, structure only, and the key host re-checks the staged run with the identity, MAC and chunk tags
+included. The checks exist and are tested, and every run reported in this paper came down as age files; running
+the preflight before a push is procedural, and no per-run audit is recorded.
+
+% claim C31
+\textbf{Claim (proven, inherited; packed outputs).} \emph{Under the standard assumptions of age's primitives, packed outputs are
+confidential in storage, on the Hugging Face checkpoint repository and in the remote-store push.} The assumptions are
+that computational Diffie--Hellman is hard on Curve25519 (X25519), that HKDF-SHA-256 and HMAC-SHA-256 behave as
+age's header uses them, and that ChaCha20-Poly1305 is IND-CCA.
+Files are age-encrypted \cite{age-v1} (\texttt{pyrage} 1.4.0) to two recipients: the key-host identity, which never
+leaves the
+key host, and a per-job identity made on the operator's machine and present on the node only in tmpfs and process
+memory during the session, so a leak exposes one job. The claim covers file content only. age has no sender
+authentication, so the integrity check on resumed state catches accidents, not an adversary; names, sizes and
+timing are visible; and a live session is not protected: root or an administrator can read tmpfs, process and
+GPU memory, and with them the job key and the decrypted state.
+
+% claim C27
+\paragraph{CKKS aggregates.}
+Six workloads on seeded synthetic inputs (Table~\ref{tab:ckks-agg}) cover weighted sums, budget totals, a
+linear model and input-output multipliers, the latter as $L f$ with $L = (I - A)^{-1}$ and as a truncated
+Neumann series. Each is checked against float64 and exact \texttt{Fraction} references; \texttt{budget} is also
+checked against the core, encrypting the solver's allocation on the LP fixtures of \S\ref{sec:core}
+(certificate verified) and on seeded synthetic budgets and comparing the decrypted total with
+$\mathit{cost}^\top x$ at the exact vertex. The core has no input-output module, so the multipliers are checked
+against the lane's own references only. Each output also carries an error bound predicted from the parameters
+and the circuit. The bound is a heuristic resting on CLT independence of the noise coefficients and on two stated
+assumptions, both about the OpenFHE backend. Because OpenFHE exposes neither its primes nor $P$, its key-switching
+ratio $q_j/P$ is taken as 1 for every tower. Its decoder noise is added as $\sqrt{2}\max(B, \mathit{floor})$ on top
+of the circuit bound $B$, which assumes that its imaginary-part estimate tracks the real-part error. Neither
+assumption applies to the TenSEAL rows below. The evidence for the bound is the measured error over the bound, reported per run: in the recorded benchmark it
+is $1.01\times10^{-3}$ to $7.20\times10^{-2}$, largest on the rotation-heavy \texttt{linear} and \texttt{io}
+(Table~\ref{tab:ckks-agg-err}); the benchmark fails above 1. The bound is neither a guarantee nor an expected precision.
+
+\begin{table}[t]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{llllp{1.0in}p{0.95in}}
+    \toprule
+    Workload & Computes & Size & Depth & Encrypted & Clear at evaluator \\
+    \midrule
+    \texttt{wsum\_plain} & $w^\top x$ & $n = 64$ & 1 & $x$ & $w$ \\
+    \texttt{wsum\_enc} & $w^\top x$ & $n = 64$ & 1 & $x$, $w$ & none \\
+    \texttt{budget} & $\mathit{cost}^\top x$ & LP fixtures & 1 & certified optimum $x$ & $\mathit{cost}$ \\
+    \texttt{linear} & $W x + b$ & $8 \times 16$ & 1 & $x$ & $W$, $b$ \\
+    \texttt{io} & $L f$ & 8 sectors & 1 & final demand $f$ & $A$, $L$ (synthetic) \\
+    \texttt{io\_neumann} & $\sum_{k \le 4} A^k f$ & 8 sectors & 4 & $A$ (diagonals), $f$ & none \\
+    \bottomrule
+  \end{tabular}
+  \caption{CKKS aggregates and indicators on key-host CPU (TenSEAL, $N = 2^{14}$, scale $2^{40}$). The key holder
+    encrypts and alone decrypts. The \texttt{io} matrices $A$ and $L$ are the lane's synthetic reference, not a
+    published input-output table. Errors and costs are in Table~\ref{tab:ckks-agg-err}.}
+  \label{tab:ckks-agg}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lrllllrr}
+    \toprule
+    Workload & Instances & Max abs & Max rel & Bound & Error / bound & Eval ms & Input KB \\
+    \midrule
+    \texttt{wsum\_plain} & 32 & $9.63\times10^{-7}$ & $6.73\times10^{-10}$ & $9.55\times10^{-4}$ & $1.01\times10^{-3}$ & 25.3 & 459 \\
+    \texttt{wsum\_enc}   & 32 & $3.36\times10^{-6}$ & $2.38\times10^{-9}$ & $3.57\times10^{-3}$ & $1.13\times10^{-3}$ & 30.0 & 918 \\
+    \texttt{budget}      & 37 & $4.80\times10^{-7}$ & $3.85\times10^{-8}$ & $2.78\times10^{-4}$ & $1.79\times10^{-3}$ & 15.8 & 460 \\
+    \texttt{linear}      & 32 & $3.59\times10^{-6}$ & $3.74\times10^{-6}$ & $7.69\times10^{-5}$ & $7.20\times10^{-2}$ & 151.7 & 460 \\
+    \texttt{io}          & 32 & $2.93\times10^{-7}$ & $2.55\times10^{-9}$ & $1.95\times10^{-5}$ & $2.59\times10^{-2}$ & 72.8 & 460 \\
+    \texttt{io\_neumann} & 32 & $2.60\times10^{-6}$ & $2.53\times10^{-8}$ & $1.35\times10^{-3}$ & $2.44\times10^{-3}$ & 1054.4 & 9,480 \\
+    \bottomrule
+  \end{tabular}
+  \caption{CKKS aggregates against the exact references, one recorded run of \texttt{fhe/bench.py} on key-host CPU at
+    a load average of 15 to 18 on 16 cores. Max abs, max rel, the predicted heuristic bound and error over bound
+    are each the largest over the instances. Eval ms is the median homomorphic evaluation time, key generation
+    and encryption excluded; Input KB is the serialised input ciphertexts.}
+  \label{tab:ckks-agg-err}
+\end{table}
+
+% claim C28
+\paragraph{CKKS inference.}
+Two classifiers on a synthetic 10-class $8 \times 8$ glyph task, generated by our code, are shared with the
+\texttt{mpc} lane so both run the same weights on the same inputs: an MLP (64-32-10, 2,410 parameters) and a
+layernorm-free single-head attention block over 8 tokens with $d = 8$ (722 parameters). Activations are
+Chebyshev polynomials fitted on each site's observed range: GELU at degree 6 in the MLP and 7 in the block (max error
+$9.65\times10^{-3}$ in the block); softmax's exp and $1/x$ at degree 2 (max errors $2.67\times10^{-1}$ and
+$5.26\times10^{-2}$) to hold the block's depth at 10 under $N = 2^{14}$; the MLP's depth is 5. The weights are
+trained last with the polynomials in place. One ciphertext carries one input feature across samples, so a pass
+costs the same for one sample as for up to 8192 (MLP) or 512 (block). The recorded run uses the 512 inputs of the
+shared evaluation subset, five timed runs with fresh keys each. Accuracy with original activations, polynomials and
+encryption is 0.9648 / 0.9629 / 0.9629 for the MLP and 0.7617 / 0.8262 / 0.8262 for the block, and the CKKS argmax
+agrees with the plaintext polynomial model on every input. The maximum absolute encryption error against the
+plaintext polynomial model, as the median of the per-run maxima, is $4.23\times10^{-7}$ for the MLP (measured range
+$3.88\times10^{-7}$ to $5.45\times10^{-7}$) and $2.63\times10^{-4}$ for the block ($1.37\times10^{-4}$ to
+$6.40\times10^{-4}$). Keys come from SEAL's CSPRNG: the pinned TenSEAL's seeded generator repeats one stream per draw
+and would expose $s^2$ through the relinearisation key, so this median, not a bit-reproducible value, is the stable
+figure. No bound is predicted for inference; the tolerances, $3.00\times10^{-6}$ and $4.50\times10^{-3}$, are set from
+earlier measurements. The MLP's input ciphertexts take 80,095,625 bytes (64 ciphertexts) and its output 2,622,750.
+At a key-host load average of 13 to 18 on 16 cores, one encrypted pass over the 512-input batch takes a median
+10.7\,s for the MLP (9.9 to 12.3\,s over the five runs), 20.8\,ms per input amortised, with 2.1\,s to encrypt the
+inputs; the block takes 16.0\,s per pass, 31.2\,ms per input, and needs 7 rotation keys (161\,MB). The plaintext
+polynomial pass over the same batch takes 3.6\,ms for the MLP and 15.7\,ms for the block. The weights are in the clear at the evaluator, so this protects the inputs, not
+the model. The A100 run is dropped this month: the GPU CKKS wheel matching the node's CUDA is licensed for
+non-commercial use without redistribution, the open GPU library needs a compiler the node lacks, and no GPU path is
+tested.
+
+% claim C17
+\paragraph{2PC inference and the comparison.}
+The 2PC prototype runs the MLP; the attention block is not run under 2PC. On the same 512 inputs and weights, over
+five runs, its argmax agrees with the plaintext polynomial model on every input (agreement 1.000) and its accuracy is
+0.9629, as for the polynomial model, with a maximum absolute logit error of $1.87\times10^{-4}$ and a mean of
+$1.52\times10^{-5}$ (Table~\ref{tab:twopc}); sharing is exact, and the error comes from the fixed-point encoding and
+truncations.
+
+% claim C29
+Dealer, P0 and P1 as three processes over loopback, at a key-host load of 18, take a median 1.20\,ms per input amortised
+over the 512-input batch (p95 1.45\,ms) and 17 rounds for the batch; the dealer sends 5,889,884 bytes, P0 2,046,577
+and P1 2,289,066. All three processes ran on one machine, so wide-area latency, loss and bandwidth are not measured;
+no WAN run exists.
+Table~\ref{tab:enc-compare} sets the three settings side by side on one batch of 512 inputs, with latency per batch
+and per input in every row; bytes are ciphertext size for CKKS and communication for 2PC. Figure~\ref{fig:enc-latency}
+plots the latency per input on a log axis.
+
+\begin{table}[t]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{p{0.75in}p{0.4in}p{0.75in}p{0.5in}p{1.2in}p{0.75in}}
+    \toprule
+    \raggedright Network & \raggedright Inputs & \raggedright ms per input, median / p95 & \raggedright Rounds per batch & \raggedright Bytes sent: dealer / P0 / P1 & \raggedright Max abs error \tabularnewline
+    \midrule
+    \raggedright loopback, 3 processes & \raggedright 512 & \raggedright 1.20 / 1.45 & \raggedright 17 & \raggedright 5,889,884 / 2,046,577 / 2,289,066 & \raggedright $1.87\times10^{-4}$ \tabularnewline
+    \bottomrule
+  \end{tabular}
+  \caption{2PC inference of the MLP against the plaintext polynomial model, same weights and 512 inputs; argmax
+    agreement 1.000, mean absolute logit error $1.52\times10^{-5}$. Dealer, P0 and P1 on 127.0.0.1, five runs of
+    \texttt{mpc/twopc/bench.py} at a key-host load of 18; latency is amortised over the batch. Nothing here bears on WAN
+    performance.}
+  \label{tab:twopc}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{p{0.8in}p{0.62in}p{0.72in}p{0.62in}p{0.55in}p{0.8in}p{0.7in}}
+    \toprule
+    \raggedright Setting & \raggedright Accuracy; agreement & \raggedright Max abs error vs.\ polynomial & \raggedright Latency per batch & \raggedright Latency per input & \raggedright Bytes & \raggedright Label \tabularnewline
+    \midrule
+    \raggedright Plaintext, polynomial (key-host CPU) & \raggedright 0.9629; reference & \raggedright reference & \raggedright 3.6\,ms & \raggedright 0.007\,ms & \raggedright none & \raggedright none \tabularnewline\addlinespace
+    \raggedright CKKS, TenSEAL (key-host CPU) & \raggedright 0.9629; 1.000 & \raggedright $4.23\times10^{-7}$ ($3.88\times10^{-7}$ to $5.45\times10^{-7}$) & \raggedright 10.7\,s & \raggedright 20.8\,ms, amortised & \raggedright 80,095,625 in, 2,622,750 out (ciphertexts) & \raggedright proven (IND-CPA, Table~\ref{tab:enc-holders}) \tabularnewline\addlinespace
+    \raggedright 2PC (loopback) & \raggedright 0.9629; 1.000 & \raggedright $1.87\times10^{-4}$ & \raggedright $512 \times 1.20$\,ms, amortised & \raggedright 1.20\,ms median & \raggedright dealer 5,889,884, P0 2,046,577, P1 2,289,066 (sent) & \raggedright proven (semi-honest, trusted dealer) \tabularnewline\addlinespace
+    \bottomrule
+  \end{tabular}
+  \caption{FHE, MPC and plaintext on the same MLP and weights, one batch of the same 512 inputs per setting
+    (\texttt{fhe/bench\_infer.py} at commit 1640908 and \texttt{mpc/twopc/bench.py} at 685b90e, key host, five timed runs
+    each, fresh keys per run). Accuracy and argmax agreement with the plaintext polynomial model; the CKKS error is the median of
+    the run maxima with the measured range. Latency is the median over the timed runs: CKKS and plaintext per pass over the batch at a load of 13 to 18, and
+    per input that pass divided by 512; 2PC per input amortised over the batch at a load of 18, and per batch that
+    times 512. The key host was shared with other work throughout, so the times are upper bounds on an idle machine's.
+    Key, weight and input holders and the assumptions behind each label are in Table~\ref{tab:enc-holders}.}
+  \label{tab:enc-compare}
+\end{table}
+
+\begin{figure}[tbp]
+  \centering
+  \input{figures/chart_encrypted}
+  \caption{Latency per input of the same MLP and weights on one batch of the same 512 inputs
+    (Table~\ref{tab:enc-compare}), median over five timed runs, log axis. Plaintext and CKKS are one pass over the
+    batch on the key-host CPU divided by 512; 2PC is amortised over the batch with the dealer, P0 and P1 as three
+    processes on one key host over loopback, so no network latency, loss or bandwidth limit enters and nothing here
+    predicts a WAN run. No interval is drawn: the table records medians, and the key host was shared, so every time is an
+    upper bound on an idle machine's. Each step from plaintext to 2PC to CKKS costs more than an order of magnitude
+    per input.}
+  \label{fig:enc-latency}
+\end{figure}

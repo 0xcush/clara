@@ -1,0 +1,173 @@
+# Governance evals (paper claims C11-C16) on google/gemma-4-12B-it: eval-gemma-4-e4b-gov.toml on the 12B and its
+# sft-gemma-4-12b-gov adapter, so the paper compares both sizes on identical items. Only [job], [model], [adapter],
+# [eval] template_key and the memory note differ; the items, sample, shot pool, conditions and decoding are the E4B
+# job's, held equal by tests/test_eval_job.py. Both SFT jobs trained on the same gov-sft-v1 build (train sha256
+# e7f125f71f4047381bb6180622a3625c83d84a50414ff9a39f915c980e8582ea at revision
+# 77a450e39d85fc6cc49ba2602f0e850968530477), so the three held-out splits are held out for both. Conditions run in
+# order: the base model closed-book, the base model with tools zero-shot, the base model with tools and 9 in-context
+# worked train items (one per family, agent.shots), and the base model with the sft-gemma-4-12b-gov adapter with tools.
+# Reached through run.sh's lora stage (lora_smoke.py hands an [eval] config to eval_job.py):
+#
+#   bash bella/run.sh lora --config bella/jobs/eval-gemma-4-12b-gov.toml --max-minutes 270 --assistant-disabled-confirmed
+#
+# The adapter's final step and ciphertext sha256 were filled by the maintainer from the SFT run's decrypted
+# record.json (uploaded 2026-11-09T21:17:32Z). The adapter ciphertext is addressed to the operator host and the SFT job's
+# recipient; keys/jobs/eval-gemma-4-12b-gov.recipient is the SFT job's own recipient line, so this job's blob is
+# sealed with that identity and opens the checkpoint as it stands (TESTBED.md, "Eval job").
+#
+# Licence: the model is Apache-2.0, ungated (sft-gemma-4-12b-gov.toml). Items are training/'s own synthetic held-out
+# splits over World Bank WGI (CC-BY-4.0) and V-Dem v16 (CC-BY-SA-4.0); transcripts and the report carry V-Dem-derived
+# values and are labelled CC-BY-SA-4.0. They stay age-encrypted and private.
+
+[job]
+name = "eval-gemma-4-12b-gov"
+allowed_models = ["google/gemma-4-12B-it"]
+bound_recipient = true
+
+[model]
+id = "google/gemma-4-12B-it"
+# The SFT job's pin (sft-gemma-4-12b-gov.toml [model] revision): the adapter is evaluated on the base it trained on.
+revision = "43c9d014b231474fa7212dbb48a762566c2b255d"
+url = "https://huggingface.co/google/gemma-4-12B-it"
+licence = "Apache-2.0; the adapter is a Derivative Work"
+licence_name = "Apache-2.0"
+licence_url = "https://ai.google.dev/gemma/docs/gemma_4_license"
+prohibited_use_url = ""
+terms_accepted = ""
+gated = false
+token_env = "HF_TOKEN"
+dtype = "bfloat16"
+attn_implementation = "eager"
+
+[adapter]
+# The SFT job's config in this bundle (its [lora] shape and the fingerprint its checkpoints carry) and the run whose
+# final checkpoint is loaded: runs/<run>/step-<step>.age in [checkpoint] hub_repo, held to sha256 before decryption.
+config = "sft-gemma-4-12b-gov.toml"
+run = "sft-gemma-4-12b-gov"
+step = 312
+sha256 = "da7c29f51ce1d4ec7f2de4651f6a3110f0a4bc664b2080d071f84a4084e64f97"
+
+[items]
+# training/'s held-out splits of the gov-sft-v1 build (sft-gemma-4-12b-gov.toml [data], the E4B job's too: main 2851082,
+# seed 20261107), json-tools/1 item files as build.py writes them (--max-items 5000: 1,000 per split, none private),
+# uploaded to the private checkpoint repo by the maintainer under data/gov-sft-v1/. Never an evals/ gold set or the
+# real-question private set (data rules 1 and 4): a row flagged private refuses the job.
+# This revision's splits were rebuilt from training/ at 819e3ab, seed 20261107, --max-items 5000, sources
+# wb,vdem: 1,000 items per split, every item's `licences` = [CC-BY-4.0, CC-BY-SA-4.0] (the licences of its text) and
+# `item_licences` its own. Only `licences` and `item_licences` differ from revision b267343e, checked item by item;
+# that revision's rows carried `licences: []` and check_rows refused them (testbed, Nov 2026).
+repo_type = "model"
+id = "futuros/clara"
+revision = "500f2998db272d659fdbac34b64c387b94d047f5"
+url = "https://huggingface.co/futuros/clara"
+licence = "CC-BY-SA-4.0 (V-Dem v16 items) and CC-BY-4.0 (World Bank items)"
+licence_url = "https://creativecommons.org/licenses/by-sa/4.0/"
+provenance = "synthetic by our own code (training/) from World Bank WGI (CC BY-4.0) and V-Dem v16 (CC BY-SA-4.0); not model output"
+allowed_licences = ["CC-BY-4.0", "CC-BY-SA-4.0"]
+# N items of each split, a stratified sample: every family x lang stratum at its share of N (largest remainder, at
+# least 1 each when N allows), within a stratum the smallest sha256("<sample_seed>:<split>:<id>"), run in file order
+# (eval_job.stratified_sample). The files are grouped by family, so the first 100 in file order held 3 of ~10 families
+# (testbed, Nov 2026). (assumed) N is the E4B job's, kept so both sizes score the same items; a 12B turn is slower,
+# so 300 items x 4 conditions may need more than one 270-min chunk (the job checkpoints and resumes).
+max_items_per_split = 100
+sample = "stratified"
+sample_seed = 20261109
+
+[items.shots]
+# The in-context shot pool of k-shot conditions: training/'s train split of the same gov-sft-v1 build (5,000
+# json-tools/1 items, none private, every item licensed CC-BY-4.0 + CC-BY-SA-4.0), uploaded to the same repo and
+# verified by the maintainer on 2026-11-09. Fetched at its own revision, held to sha256 and row-checked as the split
+# files are (split train). agent.shots.select drops any candidate sharing an id, params or cell with an evaluated item.
+file = "data/gov-sft-v1/train.jsonl"
+sha256 = "0abf98806042ef50533f8c5f2d92e5ebce3f94e893c40993eb3745c917773385"
+revision = "2c6de87b9250109dd49144d06219c81a3df089c1"
+
+[items.split.test-template]
+file = "data/gov-sft-v1/test-template.jsonl"
+sha256 = "76a941cc46cf732853a6aa57e320331e5c9f4ff88d46041ba56051696876352d"
+
+[items.split.test-country]
+file = "data/gov-sft-v1/test-country.jsonl"
+sha256 = "6362c3de235a7eb2126a44a5bbb72ded4b5aaeb1f969dbb55cb2113371ba859d"
+
+[items.split.test-year]
+file = "data/gov-sft-v1/test-year.jsonl"
+sha256 = "e2c0c4c9a3da730d9dd94c1f45676af90ab2ef322b7ba54de78334ec93faff1f"
+
+[snapshot]
+# The manifests in evalpack/ (training/sources/). Files restore from [items] repo under data/<prefix>/ at
+# [snapshot] revision (not [items] revision, which holds the splits, not these files), each written only when its
+# bytes hash to the pin, into the local cache outside the synced tree. On the testbed (Nov 2026), with
+# source = "urls": `eval: snapshot: 8 of the wb files did not restore at their pinned sha256 (refuse:eval-config)`
+# before any item; from the operator host at 04:35Z the World Bank API returned 502 or empty bodies for 33 of the 47 pinned
+# URLs,outage on their side, not changed data. The pinned files (47 wb + 1 vdem; every sha256 checked against both
+# manifests) sit on futuros/clara at this revision under data/gov-snapshot-v1/{wb,vdem}/snapshot/<manifest path>.
+# The global fingerprint hashes [snapshot] in its urls form (source = "urls", no prefix or revision), so it equals
+# the urls-started run's and a hub resume keeps finished conditions; manifests and seed still refuse a mismatch.
+manifest = "training/sources/manifest.json"
+vdem_manifest = "training/sources/vdem_manifest.json"
+source = "repo"
+prefix = "gov-snapshot-v1"
+revision = "3a6b8383157266602739d5be5bc6ec6c78ef80bf"
+# The build's seed: it draws the training mask, so the items' snapshot roots are this view's.
+seed = 20261107
+
+[eval]
+format = "gemma4-it"
+# The 12B's chat template pin in training/sources/gemma4_it.json; the only [eval] value that differs from the E4B job.
+template_key = "gemma-4-12B-it"
+enums = "scope"
+max_turns = 6
+max_new_tokens = 1024
+seed = 0
+# Progress is written (encrypted, uploaded) after this many items of a condition, or this many minutes, whichever first.
+checkpoint_items = 25
+checkpoint_minutes = 5.0
+# agent.report's defaults.
+n_boot = 1000
+report_seed = 20261108
+
+[[eval.condition]]
+name = "closed-book-base"
+tools = false
+adapter = false
+
+[[eval.condition]]
+name = "tools-base"
+tools = true
+adapter = false
+
+[[eval.condition]]
+# A fair baseline for the base model: the protocol shown, not trained. One shot per family, in the item's language
+# else English, chosen with [eval] seed. Shots with the adapter are refused for now.
+# On the testbed (Nov 2026), eval-gemma-4-12b-gov: closed-book-base and tools-base finished (hub tools-base
+# parts to step 596), then on the first k9 item torch.OutOfMemoryError allocating 3.59 GiB with 3.03 GiB free
+# (36.36 GiB in use) in modeling_gemma4_unified.eager_attention_forward during prefill,the 9 shots make a
+# several-thousand-token prompt and eager materialises seq^2 x heads in fp32. E4B ran all four under eager; only
+# this 12B k9 condition switches to sdpa (per-condition attn_implementation; global fingerprint omits the key).
+name = "tools-base-k9"
+tools = true
+adapter = false
+shots = 9
+attn_implementation = "sdpa"
+
+[[eval.condition]]
+name = "tools-lora"
+tools = true
+adapter = true
+
+[checkpoint]
+chunk_minutes = 270
+hub_repo = "futuros/clara"
+keep_local = 2
+
+[memory]
+# Inference only: bf16 weights (23,919,549,408 B, the pin's one model.safetensors, a100_check.MODEL_BYTES), the KV
+# cache of a 6-turn conversation and the CUDA context (a100_check.job_from_config: 22.3 + 4.0 GiB, plus 4.0 GiB
+# headroom, under the A100-40GB). The SFT job's limit; its bf16 training peaked at 30.6 GB, which inference stays under.
+limit_gib = 36.0
+
+[dry_run]
+# The tiny random Gemma-2 lora.py's dry runs use (the SFT config's [dry_run] shapes the adapter), hashed-word tokens.
+max_new_tokens = 8
+items_per_split = 2

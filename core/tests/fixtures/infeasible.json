@@ -1,0 +1,15 @@
+{
+  "schema_version": "clara.core.lp.budget/0",
+  "comment": [
+    "Floor on group g needs cost 50 but the budget is 30: x_a + x_b <= 30 and x_a + x_b >= 50.",
+    "Farkas: multipliers 1 on the budget row and 1 on the floor row sum to 0 <= -20."
+  ],
+  "budget": "30",
+  "programs": [
+    {"id": "a", "benefit": "1", "cost": "1", "hi": "100"},
+    {"id": "b", "benefit": "2", "cost": "1", "hi": "100"}
+  ],
+  "groups": [
+    {"id": "g", "programs": ["a", "b"], "floor": "50"}
+  ]
+}

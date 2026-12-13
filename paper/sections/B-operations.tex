@@ -1,0 +1,240 @@
+\section{Operating the system}
+\label{sec:operations}
+
+This appendix is for the staff who would run the system or audit its answers. It lists what each step of one
+request does and emits, how a receipt is checked offline, what the system does when a step fails, what the
+measured runs cost and which hardware and licences a deployment depends on. In the runs of this paper steps 1 to 5
+ran in a BELLA II session and steps 6 to 8 on the key host (\S\ref{sec:system}); an institution hosting the system would
+run all of them on its own machines.
+
+% claim C10
+% claim C11
+% claim C12
+\subsection{The request path}
+\begin{enumerate}
+  \item \textbf{Question.} A question arrives as text. Its canonical form (text canonicalisation of
+    \path{receipts/clara_receipts}) is what the receipt later binds as \texttt{question\_sha256}.
+  \item \textbf{Plan.} The model emits one typed tool call per line. Each call's JSON arguments are validated
+    against that tool's schema (\path{training/clara_train/tools.py}); country and series are enums of the
+    snapshot's scope, so a code outside the scope is a schema error. A call that fails to parse or validate
+    returns an error record in place of a result. The loop allows at most 6 model turns of at most 1024 new
+    tokens each (\S\ref{sec:model}).
+  \item \textbf{Lookup.} Lookup tools read the content-addressed snapshot of World Bank and V-Dem data. A result
+    is canonical JSON whose numbers are strings, and every value sits in a record with a cite id of the form
+    \texttt{wb:wdi:<series>:<country>:<year>} or \texttt{vdem:\ldots}; the record names its chunk, span and Merkle
+    leaf hash. The snapshot itself is fixed by its manifest: documents, leaves, root, tree size and snapshot id
+    (\S\ref{sec:receipts}).
+  \item \textbf{Core solve.} A decision tool passes a typed document to \texttt{clara\_core}. The core
+    canonicalises it (RFC 8785) and records \texttt{input\_sha256}, solves, and returns a result carrying
+    \texttt{certificate\_sha256} and \texttt{output\_sha256}. The answer cites it as \texttt{core:} and the
+    first 16 hex digits of the certificate hash for \texttt{solve\_budget}, of the output hash for the appraisal
+    and fiscal tools (\S\ref{sec:model}). A document the core rejects returns an error record.
+  \item \textbf{Certificate check.} Inside the same call the independent checker verifies an LP certificate in
+    exact rational arithmetic, or a MILP incumbent and its certified relaxation bound, and the result records the
+    verdict; the appraisal and fiscal verifiers re-derive every figure, and those tools return figures only from a
+    result their verifier accepts (\S\ref{sec:core}). The final line is tagged \texttt{[answer]}, \texttt{[abstain:\ldots]} or
+    \texttt{[clarify:\ldots]} and cites inline.
+  \item \textbf{Transfer.} On the testbed the transcript is sealed with age to two recipients and decrypted only on
+    the key host, where \path{bella/pack.py} \texttt{unpack} checks every file against the sealed index
+    (\S\ref{sec:testbed}). An institution's own host skips this step.
+  \item \textbf{Receipt signing.} For a final line tagged \texttt{[answer]}, \path{evals/attest} resolves each
+    citation token against the cite records of that item's tool results, re-solves every core call from the
+    canonical bytes of its input document and compares the output hash, and signs an in-toto Statement in a
+    DSSE envelope with Ed25519. The predicate binds the question and answer digests, the snapshot root, tree
+    size and id, one entry per cited chunk with its inclusion proof, the model name with weights and adapter
+    digests, the 40-hex code commit, and the input, output and certificate digests of every core call
+    (\path{receipts/README.md}, Receipt predicate). Abstentions and clarifications are not receipted.
+  \item \textbf{Verification.} Anyone holding the receipt and the signer's public key runs the verifier, which
+    shares no code with the producer (below).
+\end{enumerate}
+
+Table~\ref{tab:ops-artefacts} lists what each step leaves behind. On the 300 gov-sft-v2 items, with the vertical
+tools declared, the 9B adapter met the format criterion on 0.940 of items: every line before its answer was a tool
+call that parsed and validated against the tool schemas, and its final line opened with a known tag (C11). It
+answered 224 items, all 224 were receipted and verified, and the receipts bind 46 core outputs, each re-solved on
+the key host to the node's output hash (C10).
+
+\begin{table}[h]
+  \centering
+  \caption{Artefacts and digests per step of the request path. Every digest is SHA-256; canonical JSON is RFC 8785.}
+  \label{tab:ops-artefacts}
+  \footnotesize
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.38\linewidth}>{\raggedright\arraybackslash}p{0.4\linewidth}@{}}
+    \toprule
+    Step & Artefact & Digest or identifier \\
+    \midrule
+    1 Question & question text & \texttt{question\_sha256} of the canonical text \\
+    2 Plan & tool-call lines in the transcript; error records & none (the transcript is sealed as a whole) \\
+    3 Lookup & cite records in canonical JSON; snapshot manifest & cite id; chunk id and digest; leaf hash; root,
+      tree size, snapshot id \\
+    4 Core solve & input document; result & \texttt{input\_sha256}, \texttt{output\_sha256}; cite id
+      \texttt{core:}\emph{16 hex} \\
+    5 Check & certificate inside the result & \texttt{certificate\_sha256} \\
+    6 Transfer & \texttt{*.age} files and the sealed index \texttt{index.json.age} & sha256 of each ciphertext
+      and of its plaintext in the index; the bundle's BUNDLE.json hash, checked separately against the uploaded
+      tarball \\
+    7 Receipt & DSSE envelope over the JCS statement & subject digest \texttt{answer\_sha256}; Ed25519 signature \\
+    8 Verify & JCS verdict listing every check & exit code 0, 1 or 2 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% claim C2
+% claim C7
+% claim C9
+% claim C47
+\subsection{Re-verifying a receipt offline}
+The verifier needs the receipt and the signer's public key, obtained out of band, and no secret:
+\begin{flushleft}\small
+\texttt{uv run -{}-project receipts python -m clara\_receipts\_verify receipt.json -{}-pubkey pub.pem
+  [-{}-snapshot manifest.json] [-{}-artefact question=q.txt] [-{}-artefact 'core[0].output=out.json'] \ldots\
+  [-{}-require-artefacts]}
+\end{flushleft}
+It prints a JCS verdict and exits 0 only if every check holds, 1 if one fails and 2 on a usage error. Without
+options it checks the envelope, the signature over the pre-authentication encoding, that the payload is the JCS
+form of the statement, that the subject equals \texttt{answer\_sha256}, and each citation's leaf hash and RFC 9162
+inclusion proof against the signed root and tree size. With \texttt{--snapshot} it also recomputes the manifest's
+root, size, leaf order and snapshot id; with \texttt{--artefact} it recomputes the digest of each file given, and
+\texttt{--require-artefacts} fails unless every bound digest has its file (\path{receipts/README.md}, Use).
+
+The receipt binds a core certificate by digest only; whether the certificate holds is checked by the core's own
+verifier, which needs no solver:
+\begin{flushleft}\small
+\texttt{uv run -{}-project core python -m clara\_core.lp verify IN.json OUT.json}\\
+\texttt{uv run -{}-project core python -m clara\_core.cli verify-appraisal IN.json OUT.json}
+\end{flushleft}
+\texttt{verify} rebuilds the result from the input and the solver-reported fields and exits 0 only if the
+certificate verifies and the rebuild matches \texttt{OUT.json} byte for byte (\path{core/README.md}). An auditor who
+also wants the same output bytes from a fresh solve needs the same HiGHS build: the x86\_64 \texttt{highspy}
+1.15.1 wheel, or on aarch64 the sdist built with \texttt{-ffp-contract=off}; the stock aarch64 wheel changes the
+hashes (C47). A differing output hash from another build is not evidence of tampering, and the certificate check is
+the test that matters.
+
+% claim C4
+% claim C10
+% claim C39
+% claim C42
+% claim C46
+\subsection{Failure modes}
+Table~\ref{tab:ops-failures} lists what the system does when a step does not go through, and what the record shows.
+The last row is the one that matters most to a decision maker: a document that is valid but means something other
+than the question asks is solved and certified, and no step raises it.
+
+\begin{table}[h]
+  \centering
+  \caption{Failure modes, the system's response and the evidence in the transcript or receipt. Counts are for the
+    Qwen3.5-9B adapter on the 300 gov-sft-v2 items unless stated.}
+  \label{tab:ops-failures}
+  \footnotesize
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.33\linewidth}>{\raggedright\arraybackslash}p{0.34\linewidth}@{}}
+    \toprule
+    Condition & Response & Observed \\
+    \midrule
+    Arguments fail the schema, including an out-of-scope country or series & error record in place of the result;
+      the model may retry within its turns & not counted separately; format 0.940 is the share of items whose
+      every call parsed and validated and whose answer opened with a known tag (C11) \\
+    Core rejects the document & error record; the receipt binds nothing for that call (core rejected) & 18 calls,
+      each seen by the model before a retry (C10) \\
+    Budget infeasible & exact Farkas certificate; the answer states the plan is infeasible & 2 of 2 infeasible items
+      strict (C39) \\
+    MILP gap not closed & certified relaxation bound and a nonzero certified gap are stated & none: every feasible
+      fixture has a zero certified gap (C4, Table~\ref{tab:core-certificates}) \\
+    Question outside the snapshot (country, series, year after 2023, untracked topic, normative ask) &
+      \texttt{[abstain:} \emph{reason}\texttt{]}, not receipted & 37 of 37 abstention items
+      (Table~\ref{tab:app-family-qwen}) \\
+    A needed parameter missing (country, period, peer group, budget inputs) & \texttt{[clarify:} \emph{what is
+      missing}\texttt{]}, not receipted & 25 of 25 clarify items (Table~\ref{tab:app-family-qwen}) \\
+    Citation of a record no tool returned & receipt issued; the token is listed as unresolved and not bound & 3 tokens in
+      two data-health answers (C10) \\
+    Answer cites both the World Bank and the V-Dem snapshot & no receipt (multi-root) & 0 (C10) \\
+    Re-solve on the key host differs from the transcript & counted as a core mismatch & 0 of 114 bound outputs, three
+      adapters (C10) \\
+    Document valid, inputs wrong & core solves and certifies; nothing raises it & 11 of 11 appraisal tool items (v2,
+      C42); 5 of 13 fiscal items written as fractions (v3, C46) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% claim C3
+% claim C10
+% claim C24
+% claim C28
+% claim C29
+% claim C48
+\subsection{Measured costs}
+All figures are from the recorded runs; the key-host figures were measured on a machine shared with other work.
+\begin{itemize}
+  \item \emph{Core.} On the 12 fixtures of the determinism suite the median time to solve, build the certificate and
+    check it exactly ranged from 3.471~ms to 36.181~ms per instance on the key host (Table~\ref{tab:core-certificates}).
+  \item \emph{Receipts.} On the 224 receipted 9B answers, signing took a median 1.652~ms (p95 3.756) and
+    verification with the full manifest check a median 45.054~ms (p95 73.555); a receipt's median size was 2908 bytes
+    and its p95 5120 (Table~\ref{tab:receipt-overhead}).
+  \item \emph{Model.} The 9B adapter trained in one session, 4.3~h of step time at a peak of 27.5~GB of GPU memory
+    (Table~\ref{tab:sessions}). Inference of the 9B base peaked at 21.3~GB of the A100's 40~GB on the nine-shot
+    condition under SDPA attention (C48). The evaluation records carry no per-item timing, so the latency from
+    question to answer on the A100 is not reported.
+  \item \emph{Testbed overhead.} Every launch in an 8~h session ran the contract suite before any real work, and a
+    rerun in the same session needed about 305~min left (C48); \path{bella/RUN_CONTRACT.md} puts the cost of a
+    launch at about 45 to 57~min before the first training step.
+  \item \emph{Encrypted computation.} On the 64-32-10 MLP, CKKS inference cost 20.8~ms per input amortised over a
+    512-input batch and 2PC over loopback 1.20~ms (C28, C29); neither is a cost of the request path above, which runs
+    in the clear.
+\end{itemize}
+
+% claim C22
+% claim C24
+% claim C31
+% claim C32
+% claim C47
+\subsection{Hardware and licences}
+\emph{Hardware.} The model ran on one A100-SXM4-40GB in bf16, under Python 3.11 with wheels only and the image's
+torch. The core, the receipt signer and the verifier ran on x86\_64 CPU; the core reproduces its bytes on aarch64
+only with the unfused HiGHS build (C47), whose cold build costs about 12 CPU-minutes (\path{core/README.md}). The
+signing key is a passphrase-encrypted PKCS\#8 Ed25519 file of mode 0600 or an ssh-agent key, and must sit on a
+host the institution controls; on a shared testbed, where administrators can read a live session, it cannot
+(\S\ref{sec:testbed}).
+
+\emph{Licences.} The code is Apache-2.0. Qwen3.5-9B and 4B and Gemma~4 are Apache-2.0. The snapshot's World Bank
+series are CC BY 4.0, read per series from the API's metadata, and V-Dem v16 is CC BY-SA 4.0, so the governance
+files and every adapter trained on them carry CC BY-SA 4.0 with the V-Dem attribution beside the base model's
+licence (C22, C32). An institution replacing the snapshot with its own national series takes on those series'
+licences; the fetcher refuses a World Bank series whose recorded licence is not CC BY 4.0
+(\path{training/README.md}), and a new source needs its own rule of that kind. The CKKS GPU wheel that \path{fhe/}
+can use is licensed for non-commercial use only (\S\ref{sec:encrypted}).
+
+% claim C7
+% claim C9
+% claim C12
+% claim C42
+% claim C46
+\subsection{What to check before relying on an answer}
+Table~\ref{tab:ops-checklist} orders the checks from the cheapest to the one that needs the most context. The
+first two need only the receipt and the public key; the rest need the artefacts the receipt binds.
+
+\begin{table}[h]
+  \centering
+  \caption{Checks before relying on an answer, what each establishes, and what it leaves open.}
+  \label{tab:ops-checklist}
+  \footnotesize
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.3\linewidth}>{\raggedright\arraybackslash}p{0.32\linewidth}>{\raggedright\arraybackslash}p{0.32\linewidth}@{}}
+    \toprule
+    Check & Establishes & Leaves open \\
+    \midrule
+    The receipt verifies against the operator's published key (exit 0) & the key holder signed exactly these
+      bytes; each cited chunk is in the signed tree (C7, C9) & that the answer is true; when it was made \\
+    The receipt lists no unresolved citation & every citation token names a record a tool returned & numbers written
+      without a citation, which no metric here counts (C12) \\
+    Every figure in the answer carries a citation & the figure came from a tool, if the cited record holds it &
+      whether the record is the one the question needs \\
+    Each cited cell, opened through the manifest, holds the quoted value for the series, country and year the
+      question names & the snapshot value and its source file & whether the source is authentic or current \\
+    Each core input document matches the question: units, the year-0 convention, the envelope, the horizon & the
+      certified result answers the question asked & nothing; this is the check the v2 appraisal and v3 fiscal
+      errors needed (C42, C46) \\
+    \texttt{clara\_core} verify exits 0 on input and output & the arithmetic and the optimality certificate &
+      that the model chose the right tool \\
+    Model and adapter digests equal the released pins & the signer named the released weights & that those weights
+      produced the answer \\
+    \bottomrule
+  \end{tabular}
+\end{table}

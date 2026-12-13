@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "clara.core.appraisal.result/0",
+  "title": "Public investment appraisal result",
+  "description": "Exact NPV, benefit-cost ratio, payback and IRR (exact when rational, otherwise a certified bracket). output_sha256 is the SHA-256 of the RFC 8785 canonical bytes of this document without output_sha256; certificate_sha256 that of the certificate object. A selection embeds the certified MILP result clara.core.milp.result/2.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "problem_class", "input_sha256", "discount_rate", "projects", "sensitivity",
+               "selection", "certificate", "certificate_sha256", "output_sha256"],
+  "properties": {
+    "schema_version": {"const": "clara.core.appraisal.result/0"},
+    "problem_class": {"const": "appraisal"},
+    "input_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "discount_rate": {"$ref": "#/$defs/number"},
+    "projects": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/project"}},
+    "sensitivity": {"type": "array", "items": {"$ref": "#/$defs/sensitivity"}},
+    "selection": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/selection"}]},
+    "certificate": {"$ref": "#/$defs/certificate"},
+    "certificate_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "output_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  },
+  "$defs": {
+    "number": {"type": "string", "pattern": "^-?[0-9]+((\\.[0-9]+)|(/[0-9]+))?$"},
+    "count": {"type": "string", "pattern": "^[0-9]+$"},
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "npv", "pv_benefits", "pv_costs", "bcr", "simple_payback", "discounted_payback",
+                   "sign_changes", "irr_unique", "irr", "irr_bracket", "irr_verdict"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "npv": {"$ref": "#/$defs/number"},
+        "pv_benefits": {"$ref": "#/$defs/number"},
+        "pv_costs": {"$ref": "#/$defs/number"},
+        "bcr": {"oneOf": [{"$ref": "#/$defs/number"}, {"type": "null"}], "description": "null when the present value of costs is 0"},
+        "simple_payback": {"oneOf": [{"$ref": "#/$defs/count"}, {"type": "null"}], "description": "first year index at which the cumulative net flow is >= 0; null if none"},
+        "discounted_payback": {"oneOf": [{"$ref": "#/$defs/count"}, {"type": "null"}]},
+        "sign_changes": {"$ref": "#/$defs/count", "description": "Descartes sign changes of the net-flow sequence, zeros skipped"},
+        "irr_unique": {"type": "boolean", "description": "true only when the net flow changes sign once"},
+        "irr": {"oneOf": [{"$ref": "#/$defs/number"}, {"type": "null"}], "description": "exact rate when it is rational and unique"},
+        "irr_bracket": {
+          "oneOf": [
+            {"type": "null"},
+            {"type": "object", "additionalProperties": false, "required": ["lo", "hi"],
+             "properties": {"lo": {"$ref": "#/$defs/number"}, "hi": {"$ref": "#/$defs/number"}}}
+          ],
+          "description": "certified [lo, hi] of width at most 1e-9 when the unique root is irrational; NPV(lo) and NPV(hi) have opposite signs"
+        },
+        "irr_verdict": {"enum": ["unique", "multiple or none"]}
+      }
+    },
+    "sensitivity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "rate", "benefits", "costs"],
+      "properties": {
+        "id": {"type": "string"},
+        "rate": {"type": "array", "items": {
+          "type": "object", "additionalProperties": false, "required": ["delta", "rate", "npv"],
+          "properties": {
+            "delta": {"$ref": "#/$defs/number"},
+            "rate": {"$ref": "#/$defs/number"},
+            "npv": {"oneOf": [{"$ref": "#/$defs/number"}, {"type": "null"}]}
+          }
+        }},
+        "benefits": {"$ref": "#/$defs/scales"},
+        "costs": {"$ref": "#/$defs/scales"}
+      }
+    },
+    "scales": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["scale", "npv"],
+        "properties": {
+          "scale": {"$ref": "#/$defs/number"},
+          "npv": {"oneOf": [{"$ref": "#/$defs/number"}, {"type": "null"}]}
+        }
+      }
+    },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["budget", "selected", "objective", "spent", "status", "milp"],
+      "properties": {
+        "budget": {"$ref": "#/$defs/number"},
+        "selected": {"type": "array", "items": {"type": "string"}},
+        "objective": {"oneOf": [{"$ref": "#/$defs/number"}, {"type": "null"}]},
+        "spent": {"oneOf": [{"$ref": "#/$defs/number"}, {"type": "null"}]},
+        "status": {"type": "string"},
+        "milp": {"type": "object", "description": "clara.core.milp.result/2 for the binary knapsack on year-0 cost, benefit = NPV"}
+      }
+    },
+    "certificate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "verified", "reason", "irr_width_max"],
+      "properties": {
+        "method": {"const": "exact"},
+        "verified": {"type": "boolean"},
+        "reason": {"oneOf": [{"type": "string"}, {"type": "null"}]},
+        "irr_width_max": {"$ref": "#/$defs/number", "description": "maximum width of a certified IRR bracket"}
+      }
+    }
+  }
+}

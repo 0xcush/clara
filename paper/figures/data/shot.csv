@@ -1,0 +1,13 @@
+label,value,lo,hi,table,claim,series,group,x,x_table
+Qwen3.5-9B LoRA,0.929,0.895,0.959,tab:eval-shot,C33,qwen,"Nine families with a shot, 267 items",,
+"Opus, 9-shot",0.888,0.846,0.925,tab:eval-shot,C33,opus,"Nine families with a shot, 267 items",,
+"Grok, 9-shot",0.876,0.835,0.914,tab:eval-shot,C33,grok,"Nine families with a shot, 267 items",,
+Qwen3.5-9B LoRA,0.214,,,tab:eval-shot,C33,qwen,"Appraisal, 14 items, no shot",,
+"Opus, 9-shot",0.929,,,tab:eval-shot,C33,opus,"Appraisal, 14 items, no shot",,
+"Grok, 9-shot",0.429,,,tab:eval-shot,C33,grok,"Appraisal, 14 items, no shot",,
+Qwen3.5-9B LoRA,0.692,,,tab:eval-shot,C33,qwen,"Fiscal, 13 items, no shot",,
+"Opus, 9-shot",0.923,,,tab:eval-shot,C33,opus,"Fiscal, 13 items, no shot",,
+"Grok, 9-shot",0.846,,,tab:eval-shot,C33,grok,"Fiscal, 13 items, no shot",,
+Qwen3.5-9B LoRA,0.667,,,tab:eval-shot,C33,qwen,"Health, 6 items, no shot",,
+"Opus, 9-shot",1.000,,,tab:eval-shot,C33,opus,"Health, 6 items, no shot",,
+"Grok, 9-shot",1.000,,,tab:eval-shot,C33,grok,"Health, 6 items, no shot",,

@@ -1,0 +1,212 @@
+\section{Implications and opportunities}
+\label{sec:implications}
+
+Statements about what the results could lead to are marked \emph{Direction}; none of them is a finding of this
+paper, and none has been tested.
+
+% claim C14
+% claim C33
+% claim C43
+% claim C45
+% claim C46
+\subsection{Public institutions}
+On the 300 held-out gov-sft-v2 items the Qwen3.5-9B adapter scores strict 0.880, it is ahead of Claude Opus and
+Grok 4.7 high zero-shot, and Qwen3.5-4B trained the same way scores 0.877 (\S\ref{sec:eval-main}). Given nine
+examples, the paired differences from Opus and Grok include zero on all 300 items, while the adapter is ahead on the
+267 items of the nine families that had an example (0.929 against 0.888 and 0.876) and behind on the 33 items of the
+three that had none (\S\ref{sec:eval-shot}). The benchmark is one family of templated questions over open data
+(\S\ref{sec:limitations}), so the finding is narrow: about level with the frontier models given nine examples, ahead
+of them, narrowly, where the examples covered a family, and behind where they did not. Trained on gov-sft-v3, whose appraisal targets take the form the questions use, the 9B adapter scores 0.910;
+its paired difference from Grok with nine examples then excludes zero and its difference from Opus does not
+(\S\ref{sec:eval-main}).
+
+% claim C24
+A model that size fits hardware a public institution can already reach. The 9B adapter trained in one session on
+a single A100-40GB, 4.3~h of step time, using 27.5~GB of GPU memory, and every evaluation of our adapters and their base
+models ran on the testbed's A100s (\S\ref{sec:testbed}). The frontier baselines ran through their providers'
+clients, on infrastructure neither we nor a ministry controls. \emph{Direction:} a regulator or finance ministry
+could host a model of this size, with open weights and an adapter trained only on open data, on a GPU its national
+research network already operates, with its own keys and its own logs. Such a host would still need what this paper
+does not test: a signed time on every receipt, a signing key held by the institution itself, the official national
+series in place of the World Bank and V-Dem snapshot, and a social discount rate and social prices for project
+appraisal, which the core applies none of today.
+
+% claim C2
+% claim C4
+% claim C9
+% claim C10
+For an auditor, the object to check moves from the model to the figures. LP optima carry a certificate that an
+independent checker verifies in exact rational arithmetic, under the assumption that the checker implements its
+conditions as written. For MILP, on the 12 fixtures the checker accepted the incumbent and a relaxation bound,
+which shows the mechanism on those fixtures and guarantees nothing for MILP in general. Every answer-tagged
+response the three gov-sft-v2 adapters gave in evaluation is receipted and verifies, with no core mismatch
+(abstentions and clarifications are not receipted), and each resolved citation has an inclusion proof
+against the signed snapshot root; four citation tokens in three data-health answers cite records no tool returned,
+and the receipt lists them as unresolved instead of binding them. Given the artefacts, an auditor re-checks a number and its source without
+trusting the weights. The receipt does not show that the answer follows from its citations or that the named model
+produced it, it carries no timestamp, and the citation list is asserted by the signer: a key holder can change which
+chunks are cited, re-sign, and pass verification undetected (\S\ref{sec:system}, \S\ref{sec:receipts}).
+\emph{Direction:} a receipt deployed by an institution would need a signed time or the index of an entry in a
+transparency log, and a signing key the institution holds, so that the operator alone cannot reissue it.
+
+% claim C42
+% claim C46
+% claim C39
+A certificate covers the arithmetic and says nothing about whether its inputs match the question, and two runs show
+the cost. On all 11 appraisal items that need \texttt{appraise\_projects}, the v2 adapter's first call drops the
+year-0 benefit, the core refuses the length mismatch, and the retry shifts the flows to fit; the core then
+certifies arithmetic on wrong inputs, and appraisal strict stays at 0.214, 3 of 14: the three envelope items,
+and none of the 11 that need the tool. Rewriting the appraisal targets lifts appraisal to 12 of 14, and the
+adapter trained on them gives a cleaner case: in 5 of 13 fiscal items it writes the primary balance as a fraction
+where the tool takes percent of GDP, the document is valid, nothing is refused, and the core certifies a projection
+of the wrong balance. The receipt binds each input document by digest, so both errors are visible to an auditor who
+opens it, but nothing raises them. Memo strict depends on guessing a context indicator the question does not name,
+and core is the informative score there. \emph{Direction:} before a ministry treats a certificate as assurance,
+each core input needs a check that ties it to the question and to the cited records; a unit check on the document,
+such as a balance written in percent of GDP within the range the question states, is the obvious first guard and
+would have caught the fiscal case.
+
+% claim C20
+% claim C21
+% claim C30
+% claim C38
+% claim C31
+% claim C23
+\subsection{Regional research networks}
+Every trained run in this paper fit a shared public service with no scheduler, a 45-minute idle cull and a home
+directory pushed to the remote store at each stop (\S\ref{sec:testbed}). The 9B governance run and the 12B run on
+databricks-dolly-15k each finished across three sessions by resuming from encrypted checkpoints. Bundles went up
+only from clean commits through the bundle gate, and every run's outputs came down sealed to age recipients. Two
+limits remained. The GRPO variant ran 51 steps of four prompts with one rollout each, too short to read a reward
+trend, and accuracy did not change. Private data could not be used at all, because the node is a public room.
+
+\emph{Direction:} a second phase on RedCLARA and BELLA could widen the work along four lines, each bounded more by
+data agreements than by code. The governance set covers 33 Latin American and Caribbean countries from 15 World
+Bank series and V-Dem; national statistics offices publish open series the builder could take in with a new
+fetcher and a licence record per series. All questions are templated, in Spanish, English and Portuguese at 7:2:1;
+a set of real questions from analysts at member institutions, collected with consent and kept on the institution's
+side, would test whether held-out template scores survive the questions people actually ask. Private
+administrative data could train an adapter with differential privacy \cite{dwork2006calibrating,abadi2016dpsgd} on
+an institution's own GPU, never on a shared testbed, where an administrator can read a live session; the canary and
+extraction tests dropped here as not applicable would then run before any weights leave the institution. Longer
+sessions, or a queue, would let a run such as GRPO go past the attended window without being cut into chunks.
+
+% claim C5
+% claim C1
+% claim C12
+% claim C6
+\subsection{Investment and policy analysis}
+Budget allocation, project appraisal and debt paths are analyses an investment unit runs every budget cycle, and
+the core returns each with something a counterpart can check. Budget allocation as LP or MILP returns a
+certificate, and the MILP path states a nonzero certified gap when it has one. Project appraisal returns NPV,
+benefit-cost ratio, payback and IRR with a verifier that re-derives them. The seeded policy environment advances the
+debt identity in exact rational arithmetic and replays a trajectory from its seed, with shocks another
+implementation can regenerate without our code. Each result is canonical JSON whose digests a receipt binds, so a
+counterpart can check an allocation without the solver and replay a debt path from a seed without the model.
+
+The model's part is to turn a question into one of those calls, which confines its errors to choosing the call and
+building its input. The Qwen adapter at $2\times10^{-4}$ gets 14 of 14 feasible budget items strict; appraisal with
+the v2 targets and the fiscal balance with the v3 targets, as above, fail on input construction. Cited numbers equal their records in 0.986 of cases for the 9B adapter, but
+numbers written without a citation are not measured (\S\ref{sec:limitations}). \emph{Direction:} the pattern keeps
+model error out of the numbers an analyst signs, provided the input layer is checked as strictly as the arithmetic.
+Input-output multipliers checked against a published open table would be the next interface, since public
+investment cases lean on them and the core has none.
+
+% claim C17
+% claim C18
+% claim C25
+% claim C26
+% claim C27
+% claim C28
+% claim C29
+% claim C40
+% claim C41
+\subsection{Verifiable and encrypted computation}
+Everything encrypted was measured on key-host CPU or over loopback. CKKS aggregates and indicators decrypt within an
+error bound predicted from the parameters, a heuristic one. On 512 inputs, CKKS inference of the 64-32-10 polynomial
+MLP keeps the 0.963 accuracy of its polynomial version, and the attention block keeps the accuracy of its polynomial
+version. 2PC inference of the same MLP agrees with the plaintext polynomial model on every one of the 512 inputs at
+1.20~ms per input, amortised over the batch, over loopback. The security statements are inherited reductions from the cited work, applied at the parameters we
+checked and not proved here: CKKS IND-CPA under decision-RLWE with honest-but-curious parties, explicitly not
+IND-CPA$^{\mathrm{D}}$, and the 2PC protocol's security for semi-honest, static corruption of one party with a
+trusted dealer, whose implementation is not audited. No measured CKKS run separated the key holder from the
+evaluator. FlashProve proves its own test model on the A100; its soundness figures are the program's own
+accounting, and hiding is void on the testbed. With 8-bit weights and 16-bit activations an integer Gemma keeps the
+greedy reply token in at least 98\% of reply positions (disagreement 0.055 and 0.227 over prompt and reply
+positions), a precondition for proving one of our models. The case for computing on encrypted data is the position of
+\S\ref{sec:encrypted}. No claim here is labelled obfuscation; weight
+scrambling or any similar scheme would be.
+
+\emph{Direction:} CKKS on the A100 is blocked by a GPU wheel licensed for non-commercial use and by an open library
+that needs a compiler the node lacks (\S\ref{sec:encrypted}); building the open library off the node, as the
+FlashProve port was built, would remove both. Returning decrypted results to the evaluator needs noise flooding for
+IND-CPA$^{\mathrm{D}}$ \cite{li2021indcpad}. 2PC between institutions needs a run between two network sites and a
+protocol without the trusted dealer, of the kind MP-SPDZ implements \cite{keller2020mpspdz}. Proving our own model
+in FlashProve needs 16-bit activations, since its default 12-bit width is too coarse. Encrypted aggregates are
+closest to use: a budget total over certified optima is the kind of figure a ministry might send a fiscal council
+before publication.
+
+% claim C5
+% claim C39
+% claim C42
+% claim C46
+\subsection{Decisions this supports and does not support}
+On the evidence of this paper, and with the checks of Table~\ref{tab:ops-checklist} done, the system supports:
+\begin{itemize}
+  \item looking up, comparing, ranking and computing changes in the 15 World Bank series and seven V-Dem indices for the
+    33 countries from 2000 to 2023, each figure cited to a snapshot cell (strict 0.983 on lookup, 0.860 on comparison,
+    0.932 on compute and 1.000 on change; Table~\ref{tab:app-family-qwen});
+  \item allocating a stated envelope among programmes under stated limits with an LP or MILP certificate, and saying
+    when a plan is infeasible (14 of 14 feasible and 2 of 2 infeasible budget items strict, C39);
+  \item replaying a debt path from a seed (C5) and checking an appraisal's arithmetic once its inputs have been read
+    against the question;
+  \item declining questions outside the snapshot and asking for missing inputs (abstention and clarify 1.000).
+\end{itemize}
+It does not support:
+\begin{itemize}
+  \item appraisal or fiscal figures taken without that reading of the inputs: the v2 adapter built all 11 appraisal
+    tool inputs wrongly and the v3 adapter wrote 5 of 13 fiscal balances in the wrong unit, and the core certified
+    every one (C42, C46; Appendix~\ref{sec:error-analysis});
+  \item social cost-benefit analysis, since the core applies no social discount rate or social prices;
+  \item official figures: the snapshot is World Bank and V-Dem at one pinned revision, not national series;
+  \item forecasts, causal estimates or value judgements: none was evaluated, and normative questions are declined by
+    design;
+  \item questions as analysts phrase them, since every evaluated item is templated;
+  \item private data, or any statement of when an answer was made or which weights produced it.
+\end{itemize}
+
+\subsection{Opportunities}
+The experiments below are directions. Each names what it needs and the result that would change our view.
+
+\paragraph{Input checks.}
+gov-sft-v3 rewrote the appraisal targets in the question's form and appraisal rose from 3 to 12 of 14, while the
+fiscal balance went into the wrong unit. The next set, built by our code, would add a unit check on every core
+input, name the memo's context indicator in the question and state budget divisibility; a run that changes only how
+the appraisal targets write the discount rate would test whether that is what moved the balance's unit. One A100
+session per 9B run. If the adapter's retries after a unit error still miss, the unit belongs in the tool's declared
+types rather than in a check after the call.
+
+\paragraph{Real questions.}
+Spanish and Portuguese questions from analysts at partner institutions, collected with consent and evaluated on
+the institution's or our hardware, never on a shared testbed if they are private. A large drop from the template
+held-out score would mean that 0.880 measures template coverage, and that the frontier comparison does not carry
+over to real use.
+
+\paragraph{Determinism across machines.}
+The 114 core calls made on the BELLA II node during evaluation re-solve on the key host to the same output hash, but
+those are whatever inputs the models built. The next step is the determinism suite itself on the node and on a
+second architecture, with a recorded platform report; it needs one session and no data. A differing output hash
+would make receipts bind the platform and leave auditors re-checking certificates instead of comparing output
+bytes.
+
+\paragraph{2PC over a wide-area network.}
+The same MLP and inputs between two RedCLARA sites in different countries, with RedCLARA as partner. The loopback
+run took 17 rounds. Wide-area round trips that dominate its latency would favour CKKS, which needs one exchange
+between data owner and evaluator, for inference across institutions, and the position of \S\ref{sec:encrypted}
+would be revised to say so.
+
+\paragraph{Private data under differential privacy.}
+An institution's own data and GPU, its consent, and canary tests before any weights leave. The test is whether the
+adapter, at a privacy budget the institution accepts, beats the base model given nine examples (strict 0.597 on
+gov-sft-v2); where it does not, in-context examples drawn from the private data on the same GPU are the cheaper
+route.

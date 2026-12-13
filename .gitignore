@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Build outputs and run outputs
+out/
+out-*/
+runs/
+
+# LaTeX
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+paper/build/
+paper/main.pdf
+
+# Secrets and keys
+.env
+.env.*
+*.pem
+*.age
+*.key
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
+
+# Model weights and local run state
+*.safetensors
+*.ckpt
+*.pt
+.clara/
+.hypothesis/
+
+# Public keys shipped on purpose
+!examples/receipts/example-pubkey.pem
+!bella/keys/**

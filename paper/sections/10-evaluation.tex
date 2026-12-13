@@ -1,0 +1,634 @@
+\section{Evaluation}
+\label{sec:evaluation}
+
+We evaluate the governance adapters and their base models on held-out splits of a governance and economics
+question set built from open data, against frontier models on the same items and tools.
+Table~\ref{tab:eval-runs} lists every evaluated run. The open models decode greedily on the testbed; the frontier
+models sample as their clients decide (\S\ref{sec:system}). Testbed transcripts are packed on the node, decrypted
+on the key host and rescored there with the current scorer, which agreed with the node's scores on every row of the
+first two Qwen3.5-9B evaluations.
+
+\begin{table}[t]
+  \centering
+  \caption{Evaluated runs. Every run scores 300 held-out items of its data version; tools are declared as listed,
+    and gov-sft-v1 has no vertical tools to declare. All runs are scored by \texttt{agent.rescore} on the key host. The
+    GRPO run starts from the $1\times10^{-4}$ adapter.}
+  \label{tab:eval-runs}
+  \footnotesize
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabular}{lllll}
+    \toprule
+    Run & Model & Data & Tools declared & Adapter lr \\
+    \midrule
+    \texttt{eval-gemma-4-e4b-gov} & Gemma 4 E4B & v1 & all of v1 & $1\times10^{-4}$ \\
+    \texttt{eval-gemma-4-12b-gov} & Gemma 4 12B & v1 & all of v1 & $1\times10^{-4}$ \\
+    \texttt{eval-gemma-4-e4b-gov-lr2} & Gemma 4 E4B & v1 & all of v1 & $2\times10^{-4}$ \\
+    \texttt{eval-gemma-4-e4b-grpo} & E4B + GRPO & v1 & all of v1 & $1\times10^{-4}$ \\
+    \texttt{eval-qwen3-5-9b-gov} & Qwen3.5-9B & v2 & no verticals & $1\times10^{-4}$ \\
+    \texttt{eval-qwen3-5-9b-gov-lr2} & Qwen3.5-9B & v2 & no verticals & $2\times10^{-4}$ \\
+    \texttt{eval-qwen3-5-9b-gov-lr2v} & Qwen3.5-9B & v2 & all & $2\times10^{-4}$ \\
+    \texttt{eval-qwen3-5-4b-gov-lr2} & Qwen3.5-4B & v2 & all & $2\times10^{-4}$ \\
+    \texttt{eval-gemma-4-e4b-gov-v2} & Gemma 4 E4B & v2 & all & $2\times10^{-4}$ \\
+    frontier, v1 & Opus, Grok, 4 others & v1 & all of v1 & none \\
+    frontier, v2 & Opus, Grok & v2 & all & none \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% claim C32
+\subsection{Benchmark}
+The governance set is written by our code from 15 World Bank WDI/WGI series (CC BY 4.0) and V-Dem v16 (CC BY-SA
+4.0, vdemdata commit f4dd269), with synthetic budget programmes scaled to each country's real GDP and central
+government expense; benefit scores are invented appraisal inputs and every budget question says so. Every target is
+written from tool results, never by a model, and every item's \texttt{licences} field names every licence of its
+text. Because V-Dem is share-alike, the files, and on the conservative reading the adapters trained on them, are
+CC BY-SA 4.0. Questions are in Spanish, English and Portuguese in a 7:2:1 ratio within every subtype, over 33
+Latin American and Caribbean countries. The families, named as in the tables, are \emph{lookup},
+\emph{comparison} (comparisons and rankings), \emph{change} (changes and growth rates), \emph{compute},
+\emph{health} (data coverage), \emph{summary} (theme summaries), \emph{budget} (feasible and infeasible
+allocations), \emph{memo} (decision memos), \emph{abstention} and \emph{clarify}; gov-sft-v2 (revision 57f84fd5)
+adds \emph{appraisal} (project appraisal) and \emph{fiscal} (fiscal scenarios).
+
+Table~\ref{tab:eval-splits} gives the splits of gov-sft-v1. Each held-out split differs from train on one axis
+only, and no parameter set appears in two splits (\path{training/tests/test_splits.py}): test-template uses
+phrasings never seen in training, test-country names at least one of four held-out countries, test-year reads or
+asks about the two most recent years. Every evaluation in this section draws 100 items per held-out split, 300
+in all, stratified by family and language with a fixed seed; the gov-sft-v1 and gov-sft-v2 samples are therefore
+different items (Section~\ref{sec:eval-main}). The held-out splits are the released benchmark.
+
+\begin{table}[t]
+  \centering
+  \caption{Governance set v1 splits. Held-out choices are drawn from the build seed.}
+  \label{tab:eval-splits}
+  \begin{tabular}{lrl}
+    \toprule
+    Split & Items & Differs from train in \\
+    \midrule
+    train & 5,000 & \\
+    dev & 2,000 & nothing (drawn from the train pool) \\
+    test-template & 1,000 & unseen question phrasings \\
+    test-country & 1,000 & ATG, DOM, LCA, VCT \\
+    test-year & 1,000 & 2022--2023 \\
+    \midrule
+    evaluated sample & 300 & 100 per held-out split \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% claim C16
+A second benchmark, the cited-accuracy bench in \path{evals/bench} (World Bank lookups, comparisons, changes,
+rankings and masked-cell unanswerables with gold citations), has a manifest checker that refuses any item without
+an open licence, source URL and provenance record; no audit of a built bench is recorded and no model was run on
+it, so it reports no result here.
+
+\subsection{Metrics}
+% claim C14
+Answers are scored against the gold answer with its rounding (\path{evals/agent/scoring.py},
+\path{evals/agent/rescore.py}). \emph{Strict} accuracy checks every figure of the gold answer and does not score
+citations, which are measured separately below. It first checks the final tag: an item that expects an abstention
+or a clarification scores 1 exactly when the answer carries that tag, and an item that expects an answer scores 0
+without the \texttt{[answer]} tag. An answer-tagged reply then scores 1 when it states every gold figure, a gold
+figure being a number of the gold answer that does not also occur in the question. Strict does not penalise extra
+numbers, and a number written without a citation is not measured by any metric here: the principle that every
+figure comes from a tool is enforced on training targets by the \texttt{ungrounded\_number} gate
+(\S\ref{sec:model}), and the evaluation does not test it. \emph{Core} accuracy applies the
+same tag gate but requires only the gold figures on a line cited only from a core result (\texttt{[core:\ldots]}),
+treating snapshot-cited and uncited lines as context; on an item whose gold has no such figure, and on abstention
+and clarification items, core equals strict. \emph{Figure recall} is the fraction of gold figures an answer-tagged
+reply states, 0 without the tag, and equals strict on items that do not expect an answer. For example, take a
+budget item whose gold answer opens with a context figure cited to a snapshot cell and then gives two allocations
+cited to the core. An answer that states both allocations but omits the context figure scores 0 strict, 1 core and
+$2/3$ figure recall. Strict is the pre-registered headline metric; core is reported beside it because the memo
+family's strict score depends on a draw the question does not reveal (\S\ref{sec:eval-subtype}). Intervals are 95\%
+percentile bootstrap over items. Paired differences between runs are computed by \path{evals/tables/compare.py},
+which pairs items on their id and a hash of the first user message and the last assistant message from each run's
+own item file, so a reused id with a different question or gold answer does not pair.
+
+% claim C11
+\emph{Format} is the share of items whose pre-answer lines all parse and validate as tool calls and whose final
+answer opens with a known tag (Section~\ref{sec:model}).
+
+% claim C15
+Citation coverage (the share of the gold answer's cited identifiers that the answer cites) and citation precision
+(the share of the answer's cited identifiers that its own calls returned) are computed per item by the same scorer
+and averaged over the 300 items. On the gov-sft-v2 items (Table~\ref{tab:eval-frontier}) precision is 0.970 to
+0.997 for the adapters and the frontier runs, so nearly every identifier they cite was returned by their own calls;
+the base 9B with nine examples has coverage 0.818, precision 0.902. Coverage separates the other systems more: it
+ranges from 0.824 for E4B to 0.953 for Opus with nine examples, and the Qwen adapters (0.924 and
+0.936) sit between the frontier models' zero-shot and nine-shot runs. Precision does not check that a cited record
+supports the sentence it sits in; citation faithfulness (below) checks the cited numbers.
+
+% claim C12
+Citation faithfulness, the share of cited numbers that equal the record they cite, is given per system in
+\S\ref{sec:model}.
+
+\subsection{Conditions}
+Each model runs four conditions on the same items: the base model closed book (no tools declared, so every tool
+call fails); the base model with tools, zero-shot; the base model with tools and nine in-context examples from
+that build's train split; and the LoRA adapter with tools, zero-shot. The nine examples are one per family for the
+first nine families of a fixed order (lookup, comparison, change, compute, budget, abstention, clarify, memo,
+summary; \texttt{FAMILY\_ORDER} in \path{evals/agent/shots.py}). The order continues with appraisal and fiscal,
+which \texttt{default\_k} would count on a gov-sft-v2 pool but the runs here cut off by setting $k$ to nine;
+health is outside the order and never gets a shot. The appraisal, fiscal and health items of gov-sft-v2 are
+therefore evaluated without an example of their own family (\S\ref{sec:eval-shot}). Frontier
+models run the tool loop through their command-line clients with the same system turn, tool signatures and
+executors, plus a short note on the call syntax that a native tool API would otherwise supply, zero-shot and
+nine-shot with the same nine examples, and, on gov-sft-v1 and zero-shot only, four further models through
+OpenRouter with zero data retention. Claude Opus ran through Claude Code with its \texttt{opus} model alias
+(version 2.1.325 for the gov-sft-v1 runs, 2.1.330 for gov-sft-v2), and Grok 4.7 high through Cursor CLI with
+\texttt{grok-4.7-high} (2026.11.13 and 2026.11.22-e9042b2). The transcripts do not record which Opus model the
+alias resolved to, and each client adds its own system prompt and tool layer around ours
+(\S\ref{sec:limitations}). Frontier outputs are evaluation outputs only and never enter a training set.
+
+\subsection{Main results}
+\label{sec:eval-main}
+
+% claim C14
+Table~\ref{tab:eval-qwen} gives Qwen3.5-9B on the 300 gov-sft-v2 held-out items. Without the adapter the base
+model scores near zero both with tools zero-shot (strict 0.020) and closed book (0.030); nine examples bring it to
+0.597. The LoRA adapter at learning rate $2\times10^{-4}$ reaches strict 0.880 [0.840, 0.917], core 0.903, figure
+recall 0.922 and format 0.940, $+0.283$ [$+0.230$, $+0.340$] over the base model with nine examples, paired on all
+300 items. The adapter and nine-shot rows are from the run with every training tool declared (\emph{Tool
+declaration} below); the other rows are from the earlier runs, whose prompt lacked the appraisal and fiscal tools.
+Closed book declares no tools and is unaffected; the zero-shot base condition was not re-run.
+
+\begin{table}[t]
+  \centering
+  \caption{Qwen3.5-9B on the 300 gov-sft-v2 held-out items, greedy, current scorer. Rows marked $^\dagger$ are from
+    the earlier tool declaration, which lacked the appraisal and fiscal tools; the others declare every tool of
+    training.}
+  \label{tab:eval-qwen}
+  \begin{tabular}{llll}
+    \toprule
+    Condition & Strict [95\% CI] & Core & Figure recall \\
+    \midrule
+    base, closed book$^\dagger$ & 0.030 [0.013, 0.050] & 0.030 & 0.032 \\
+    base + tools, zero-shot$^\dagger$ & 0.020 [0.007, 0.037] & 0.037 & 0.054 \\
+    base + tools, 9-shot & 0.597 [0.540, 0.650] & 0.643 & 0.737 \\
+    LoRA + tools, lr $1\times10^{-4}{}^\dagger$ & 0.813 [0.767, 0.857] & 0.857 & 0.882 \\
+    LoRA + tools, lr $2\times10^{-4}$ & 0.880 [0.840, 0.917] & 0.903 & 0.922 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% claim C42
+\paragraph{Tool declaration.}
+Until the fix in \path{bella/eval_job.py}, the testbed evaluation built its tool environment without the
+appraisal and fiscal tools, so the system turn of every item differed from training's and the appraisal and fiscal
+items could not call the tools their gold answers use. The local runner (\path{evals/agent/run.py}), which ran the
+frontier models, always declared them. Re-run with the tools declared on the same items and shots
+(\path{bella/jobs/eval-qwen3-5-9b-gov-lr2v.toml}), the $2\times10^{-4}$ adapter moves from 0.843 to 0.880, a paired
+$+0.037$ [$+0.013$, $+0.063$], and the base model with nine examples from 0.593 to 0.597, $+0.003$ [$-0.023$,
+$+0.030$]. Fiscal rises from 0.154 to 0.692; appraisal stays at 0.214, 3 of 14: the three envelope items, and none
+of the 11 items that need \texttt{appraise\_projects}, for a reason of the model's own
+(Appendix~\ref{sec:additional}) that the v3 targets below address.
+
+% claim C46
+\paragraph{Appraisal targets.}
+The questions state an appraisal's flows the way an appraisal sheet does, as a capital cost per year and then a
+constant benefit and operating cost over a range of years, and the v2 tool asked the model to turn them into two
+aligned per-year lists. gov-sft-v3 rewrites only the \texttt{appraise\_projects} calls and declaration in the
+question's own shape, a \emph{flows} form that the tool layer expands to the core's lists
+(\path{training/APPRAISAL.md}). 187 of the 5,000 train items change; the core and every other item, the fiscal items
+included, are as in v2. Trained with the same recipe (\path{bella/jobs/sft-qwen3-5-9b-gov-v3.toml}) and evaluated on
+the same 300 items with the v3 declaration, the 9B adapter scores strict 0.910 [0.877, 0.940] (core 0.937, format
+0.990, figure recall 0.952; Table~\ref{tab:eval-v3}; Figure~\ref{fig:eval-recipe} follows the adapter across its runs). Appraisal rises from 3 to 12 of 14 (0.214 to 0.857), and all
+nine gains are items that need \texttt{appraise\_projects}. Against the v2 adapter's column in
+Table~\ref{tab:app-family-qwen}, comparison moves from 0.860 to 0.930 (43 items), health from 0.667 to 1.000 (6),
+change and summary from 1.000 to 0.933 (15 each); budget, abstention, clarify, compute, lookup and memo score the
+same in both, and over all 300 items 22 items flip to correct and 13 to wrong. Of the two appraisal items it still fails, one first gives
+both forms in one project, is refused, retries with an accepted call and then labels NPVs as percentages; the other
+states one NPV that is not in the core's output. Against the v2 adapter the paired strict difference is $+0.030$
+[$-0.010$, $+0.070$], not distinguishable from zero, because fiscal falls from 9 to 6 of 13 (0.692 to 0.462). In 5 of
+the 13 fiscal items the v3 adapter writes the primary balance and its shock as fractions, 0.02 and $-0.015$, where
+\texttt{fiscal\_scenarios} takes percent of GDP and the v2 adapter writes 2.0 and $-1.5$; growth, interest and
+inflation in the same document are fractions in both. The core accepts the document and certifies a projection of
+the wrong balance. Four of the five lost fiscal items are these, and in the fifth the adapter asks for clarification
+instead of answering. The fiscal training items are the same in v2 and v3; the flows form gives the appraisal
+discount rate as a fraction (0.08), and that this taught the fraction convention to the balance is a hypothesis we
+have not tested by ablation. The base model with nine examples does not move ($-0.003$ [$-0.017$, $+0.010$] against
+its v2 run), and the v3 adapter is $+0.317$ [$+0.263$, $+0.373$] above it.
+
+Opus and Grok, re-run on the same items with the v3 declaration through \path{evals/agent/run.py}, score 0.900
+[0.863, 0.933] and 0.853 [0.810, 0.893] with nine examples. Opus minus the v3 adapter is $-0.010$ [$-0.053$,
+$+0.030$], which includes zero. Grok minus the v3 adapter is $-0.057$ [$-0.100$, $-0.010$], the first frontier
+difference in this paper whose interval excludes zero in the adapter's favour; its upper end is close to zero, and it
+is one more comparison under the multiple-comparison caveat of \S\ref{sec:limitations}. Zero-shot, Opus and Grok are
+$-0.177$ [$-0.230$, $-0.123$] and $-0.170$ [$-0.227$, $-0.117$] behind it (Figure~\ref{fig:eval-paired}, with the sign reversed). On the v3 items Opus scores 11 of 14 on
+appraisal (0.786) and Grok 6 of 14 (0.429), and 0.923 and 0.846 on fiscal. The other tables and the per-family
+results in the appendix are the v2 runs.
+
+\begin{table}[t]
+  \centering
+  \caption{Qwen3.5-9B on gov-sft-v3 (appraisal targets in the flows form) on the same 300 items, every tool declared,
+    current scorer. The frontier and base rows ran with the v3 declaration; the v2 adapter row is the run of
+    Table~\ref{tab:eval-frontier}. $\Delta$ is the paired strict difference, system minus the v3 adapter. The v3
+    adapter minus the v2 adapter is $+0.030$ [$-0.010$, $+0.070$], and minus its base model with nine examples
+    $+0.317$ [$+0.263$, $+0.373$]. A dash marks a value not computed for this table.}
+  \label{tab:eval-v3}
+  \footnotesize
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabular}{lllll}
+    \toprule
+    System & Strict [95\% CI] & $\Delta$ [95\% CI] & appraisal (14) & fiscal (13) \\
+    \midrule
+    Qwen3.5-9B LoRA, gov-sft-v3 & 0.910 [0.877, 0.940] & & 0.857 & 0.462 \\
+    Qwen3.5-9B LoRA, gov-sft-v2 & 0.880 [0.840, 0.917] & -- & 0.214 & 0.692 \\
+    Opus, 9-shot & 0.900 [0.863, 0.933] & $-0.010$ [$-0.053$, $+0.030$] & 0.786 & 0.923 \\
+    Grok, 9-shot & 0.853 [0.810, 0.893] & $-0.057$ [$-0.100$, $-0.010$] & 0.429 & 0.846 \\
+    Opus, zero-shot & 0.733 [0.683, 0.780] & $-0.177$ [$-0.230$, $-0.123$] & -- & -- \\
+    Grok, zero-shot & 0.740 [0.690, 0.787] & $-0.170$ [$-0.227$, $-0.117$] & -- & -- \\
+    Qwen3.5-9B base, 9-shot & 0.593 [0.537, 0.647] & -- & -- & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[tbp]
+  \centering
+  \input{figures/chart_recipe}
+  \caption{The Qwen3.5-9B adapter across four configurations, strict on the same 300 gov-sft-v2 items: all items
+    with 95\% percentile-bootstrap intervals over items, and the appraisal (14 items) and fiscal (13 items) families,
+    which have no interval. The first two runs declared the earlier tool set, without the appraisal and fiscal tools,
+    and the first has no family scores in any table. Values from Tables~\ref{tab:eval-qwen} and~\ref{tab:eval-v3},
+    and for the second run from claims C36 and C42 (Section~\ref{sec:claims}). Declaring the tools lifts fiscal; the
+    v3 appraisal targets lift appraisal and lower fiscal, and on all items v3 minus v2 is $+0.030$ [$-0.010$,
+    $+0.070$], which includes zero.}
+  \label{fig:eval-recipe}
+\end{figure}
+
+% claim C49
+\paragraph{Fiscal units.}
+gov-sft-v4 changes only the \texttt{fiscal\_scenarios} calls and declaration of gov-sft-v3, so that the unit sits in
+the field name, the unit-named form of \path{training/FISCAL.md}. Trained with the same recipe
+(\path{bella/jobs/sft-qwen3-5-9b-gov-v4.toml}) and evaluated on the same 300 items with the v4 declaration
+(\path{bella/jobs/eval-qwen3-5-9b-gov-v4.toml}; one A100 session, one seed, one adapter), the 9B adapter scores strict
+0.913 [0.880, 0.943] (core 0.943 [0.917, 0.967], format 0.987; Table~\ref{tab:eval-v4}). Fiscal returns from 6 of 13 (0.462) to 9 of
+13 (0.692), the v2 adapter's score, and appraisal stays at 12 of 14 (0.857). The fix is measured; why the v3 adapter
+wrote fractions remains the hypothesis above, untested by ablation. On all items the paired difference against the v3
+adapter is $+0.003$ [$-0.030$, $+0.037$], which includes zero, so the repair is visible in the family and not in the
+total. The adapter is $+0.330$ [$+0.277$, $+0.390$] above its base model with nine examples (0.583 [0.527, 0.637];
+25 runs end without a final answer), and the base does not move against its v3 run ($-0.010$ [$-0.027$, $+0.007$]).
+Opus and Grok, re-run with the v4 declaration, score 0.880 and 0.847 with nine examples. Opus minus the adapter is
+$-0.033$ [$-0.073$, $+0.007$], which includes zero; Grok minus the adapter is $-0.067$ [$-0.113$, $-0.020$], the
+second frontier difference whose interval excludes zero in the adapter's favour, and one more comparison under the
+multiple-comparison caveat of \S\ref{sec:limitations}. Zero-shot, Opus and Grok are $-0.150$ and $-0.160$ behind. The
+families hold 12 to 60 items, and memo stays low in every system tested: 4 of 12 for the adapter, 1 of 12 for Opus
+and 2 of 12 for Grok with nine examples.
+
+\begin{table}[t]
+  \centering
+  \caption{Qwen3.5-9B on gov-sft-v4 (unit-named fiscal form) on the same 300 items, every tool declared, current
+    scorer. The frontier and base rows ran with the v4 declaration; the v3 adapter row is the run of
+    Table~\ref{tab:eval-v3}. $\Delta$ is the paired strict difference, system minus the v4 adapter. The v4 adapter
+    minus the v3 adapter is $+0.003$ [$-0.030$, $+0.037$], and minus its base model with nine examples $+0.330$
+    [$+0.277$, $+0.390$]. A dash marks a value not computed for this table.}
+  \label{tab:eval-v4}
+  \footnotesize
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabular}{lllll}
+    \toprule
+    System & Strict [95\% CI] & $\Delta$ [95\% CI] & appraisal (14) & fiscal (13) \\
+    \midrule
+    Qwen3.5-9B LoRA, gov-sft-v4 & 0.913 [0.880, 0.943] & & 0.857 & 0.692 \\
+    Qwen3.5-9B LoRA, gov-sft-v3 & 0.910 [0.877, 0.940] & -- & 0.857 & 0.462 \\
+    Opus, 9-shot & 0.880 [0.840, 0.913] & $-0.033$ [$-0.073$, $+0.007$] & 0.786 & 1.000 \\
+    Grok, 9-shot & 0.847 [0.803, 0.887] & $-0.067$ [$-0.113$, $-0.020$] & 0.357 & 0.846 \\
+    Opus, zero-shot & 0.763 [0.713, 0.813] & $-0.150$ [$-0.200$, $-0.097$] & -- & -- \\
+    Grok, zero-shot & 0.753 [0.703, 0.800] & $-0.160$ [$-0.213$, $-0.110$] & -- & -- \\
+    Qwen3.5-9B base, 9-shot & 0.583 [0.527, 0.637] & -- & -- & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% claim C36
+\paragraph{Learning rate.}
+The $2\times10^{-4}$ adapter differs from the $1\times10^{-4}$ one only in learning rate and was evaluated on the
+same items with the same attention implementation, both in the earlier tool environment, so the comparison is
+paired within that environment. The paired strict difference is $+0.030$ [$+0.003$, $+0.057$] (0.843 against
+0.813; both runs used the earlier tool declaration), an interval that only just excludes zero; core moves from 0.857 to 0.880 and format from 0.970 to 0.980.
+The gain comes from the budget, summary and lookup families, and memo falls from 0.083 to 0.000 strict. Appraisal
+and fiscal in that environment reflect the missing tools; the per-family results with the tools declared
+are in Table~\ref{tab:app-family-qwen}.
+
+% claim C33
+\paragraph{Frontier baselines.}
+Table~\ref{tab:eval-frontier} gives Claude Opus and Grok 4.7 high on the same 300 gov-sft-v2 items, with the same
+nine examples, paired item by item with the $2\times10^{-4}$ adapter (the v2 runs; the v3 comparison is under
+\emph{Appraisal targets} above). Figure~\ref{fig:eval-strict} plots every system's strict score with its interval, and
+Figure~\ref{fig:eval-paired} the paired differences. Given nine examples, neither paired
+difference is distinguishable from zero at $n = 300$: Opus minus the adapter is $+0.013$ [$-0.030$, $+0.060$] and
+Grok minus the adapter $-0.023$ [$-0.063$, $+0.017$], and Opus minus Grok is $+0.037$ [$-0.007$, $+0.083$]. These
+intervals are wide enough to hide a difference of several points either way. Zero-shot, the adapter is ahead of
+both: Opus minus the adapter is $-0.120$ [$-0.170$, $-0.070$] and Grok minus the adapter $-0.147$ [$-0.197$,
+$-0.093$]. The nine examples are worth
+$+0.123$ [$+0.083$, $+0.163$] to Grok. With the v2 targets and nine examples the frontier models lead on appraisal
+(Opus 13 of 14, 0.929, against the adapter's 3 of 14, 0.214; Opus's score shows the task is solvable from the tool
+interface, so the failure is the adapter's; the v3 adapter gets 12 of 14) and the adapter on clarification and
+compute (Table~\ref{tab:app-family-qwen}); the next paragraph splits the comparison by whether a family had an example.
+
+\begin{table}[t]
+  \centering
+  \caption{The open adapters and the frontier baselines on the 300 gov-sft-v2 held-out items, every tool declared,
+    current scorer. Opus is Claude Opus, Grok is Grok 4.7 high; every adapter is LoRA at $2\times10^{-4}$. Cov and
+    prec are mean citation coverage and precision over the 300 items. $\Delta$ is the paired strict difference,
+    model minus the Qwen3.5-9B adapter, on all 300 items.}
+  \label{tab:eval-frontier}
+  \footnotesize
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabular}{llllll}
+    \toprule
+    Model, setting & Strict [95\% CI] & Core & Cov & Prec & $\Delta$ [95\% CI] \\
+    \midrule
+    Qwen3.5-9B LoRA & 0.880 [0.840, 0.917] & 0.903 & 0.924 & 0.992 & \\
+    Qwen3.5-4B LoRA & 0.877 [0.837, 0.913] & 0.887 & 0.936 & 0.997 & $-0.003$ [$-0.037$, $+0.030$] \\
+    Gemma 4 E4B LoRA & 0.790 [0.743, 0.837] & 0.793 & 0.824 & 0.970 & $-0.090$ [$-0.127$, $-0.053$] \\
+    Opus, 9-shot & 0.893 [0.860, 0.927] & 0.937 & 0.953 & 0.993 & $+0.013$ [$-0.030$, $+0.060$] \\
+    Grok, 9-shot & 0.857 [0.813, 0.897] & 0.900 & 0.941 & 0.990 & $-0.023$ [$-0.063$, $+0.017$] \\
+    Opus, zero-shot & 0.760 [0.710, 0.807] & 0.817 & 0.887 & 0.973 & $-0.120$ [$-0.170$, $-0.070$] \\
+    Grok, zero-shot & 0.733 [0.683, 0.783] & 0.787 & 0.877 & 0.983 & $-0.147$ [$-0.197$, $-0.093$] \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[tbp]
+  \centering
+  \input{figures/chart_strict}
+  \caption{Strict accuracy on the 300 gov-sft-v2 held-out items, every tool declared, current scorer, with 95\%
+    percentile-bootstrap intervals over items (Tables~\ref{tab:eval-frontier} and~\ref{tab:eval-qwen}; values at
+    right). The value axis does not start at zero. In this and the following charts the adapters are blue (Qwen
+    circles, Gemma triangles), Opus black squares, Grok grey diamonds and the Qwen3.5-9B base model an open circle.
+    Given nine examples, the two Qwen adapters' intervals overlap those of Opus and Grok; zero-shot, both frontier
+    models lie below both Qwen adapter intervals and overlap E4B's, and the base model with nine examples is below
+    every other system.}
+  \label{fig:eval-strict}
+\end{figure}
+
+\begin{figure}[tbp]
+  \centering
+  \input{figures/chart_paired}
+  \caption{Paired strict differences on the same 300 gov-sft-v2 items, adapter minus comparator, so a point right
+    of the zero line favours the adapter, with 95\% percentile-bootstrap intervals over paired items.
+    Tables~\ref{tab:eval-frontier} (v2 adapter) and~\ref{tab:eval-v3} (v3 adapter) state the same differences as
+    comparator minus adapter; only the sign is reversed here. Given nine examples every interval includes zero except
+    Grok against the v3 adapter, whose interval ends close to zero; zero-shot, all four exclude zero in the adapter's
+    favour.}
+  \label{fig:eval-paired}
+\end{figure}
+
+% claim C33
+\paragraph{Families with and without an in-context example.}
+\label{sec:eval-shot}
+The nine shots cover lookup, comparison, change, compute, budget, abstention, clarify, memo and summary
+(\path{evals/agent/shots.py}, \texttt{FAMILY\_ORDER} and \texttt{default\_k}); appraisal, fiscal and health had
+none. Table~\ref{tab:eval-shot} splits the 300 items accordingly, and Figure~\ref{fig:eval-shot} plots the split. On the 267 items of the nine families with a
+shot, the 9B adapter scores 0.929 [0.895, 0.959] and the 4B adapter 0.925 [0.891, 0.955], against 0.888 [0.846,
+0.925] for Opus and 0.876 [0.835, 0.914] for Grok given nine examples. Paired, Opus minus the 9B adapter is
+$-0.041$ [$-0.082$, $-0.004$] and Grok minus the 9B adapter $-0.052$ [$-0.094$, $-0.011$]; against the 4B adapter
+the same differences are $-0.037$ [$-0.079$, $+0.004$] and $-0.049$ [$-0.094$, $+0.000$], which include zero. On the
+33 items of the three families without a shot the order reverses: appraisal, fiscal and health strict are 0.214
+(3 of 14: the three envelope items, and none of the 11 that need \texttt{appraise\_projects}), 0.692 and 0.667
+for the 9B adapter, against 0.929, 0.923 and 1.000 for Opus and 0.429, 0.846 and 1.000 for Grok
+given nine examples. The adapter's lead on the nine families and its deficit on the three are both measured on one
+templated set, and on appraisal it is the v2 targets' deficit: the v3 adapter gets 12 of 14 without an appraisal
+shot, while its fiscal falls to 6 of 13 (\emph{Appraisal targets}). The ends of the two 9B intervals nearest zero, $-0.004$ and $-0.011$, sit close to it, and this split
+is one more of the comparisons the multiple-comparison caveat of \S\ref{sec:limitations} covers. On all 300 items
+the nine-shot differences still include zero.
+
+\begin{table}[t]
+  \centering
+  \caption{gov-sft-v2 split by in-context coverage. Left: strict on the 267 items of the nine families that had a
+    shot, with the paired difference, system minus the Qwen3.5-9B adapter, on the same items. Right: strict on all
+    300 items for the three families without a shot. Frontier minus the 4B adapter on the 267 items: Opus 9-shot
+    $-0.037$ [$-0.079$, $+0.004$], Grok 9-shot $-0.049$ [$-0.094$, $+0.000$]. The 9B adapter minus its base model with
+    nine examples is $+0.258$ [$+0.202$, $+0.315$]. Appraisal 0.214 is 3 of 14; for the 9B adapter these are the three
+    envelope items, and none of the 11 that need \texttt{appraise\_projects}. A dash marks a value not computed for this table.}
+  \label{tab:eval-shot}
+  \footnotesize
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabular}{llllll}
+    \toprule
+    & \multicolumn{2}{c}{267 items, nine families} & \multicolumn{3}{c}{families without a shot} \\
+    \cmidrule(lr){2-3} \cmidrule(lr){4-6}
+    System & Strict [95\% CI] & $\Delta$ [95\% CI] & appraisal (14) & fiscal (13) & health (6) \\
+    \midrule
+    Qwen3.5-9B LoRA & 0.929 [0.895, 0.959] & & 0.214 & 0.692 & 0.667 \\
+    Qwen3.5-4B LoRA & 0.925 [0.891, 0.955] & -- & 0.214 & 0.846 & 0.333 \\
+    Opus, 9-shot & 0.888 [0.846, 0.925] & $-0.041$ [$-0.082$, $-0.004$] & 0.929 & 0.923 & 1.000 \\
+    Grok, 9-shot & 0.876 [0.835, 0.914] & $-0.052$ [$-0.094$, $-0.011$] & 0.429 & 0.846 & 1.000 \\
+    Opus, zero-shot & 0.783 [0.734, 0.831] & $-0.146$ [$-0.202$, $-0.094$] & 0.214 & 0.846 & 0.833 \\
+    Grok, zero-shot & 0.760 [0.704, 0.809] & $-0.169$ [$-0.228$, $-0.112$] & 0.143 & 0.692 & 1.000 \\
+    Qwen3.5-9B base, 9-shot & 0.670 [0.614, 0.727] & -- & 0.000 & 0.000 & 0.000 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[tbp]
+  \centering
+  \input{figures/chart_shot}
+  \caption{gov-sft-v2 split by in-context coverage, strict (Table~\ref{tab:eval-shot}). Top: the 267 items of the
+    nine families that had an example among the nine shots, with 95\% percentile-bootstrap intervals over items.
+    Below: each family that had none, with its item count and no interval, since the table gives none for these
+    small families. The frontier models ran with nine examples, the adapter zero-shot. On the nine families the
+    adapter is above both frontier models, by paired differences whose intervals end near zero; on appraisal, fiscal
+    and health it is below both.}
+  \label{fig:eval-shot}
+\end{figure}
+
+The Gemma adapters ran on gov-sft-v1, where the same two frontier models and four OpenRouter models were run
+zero-shot and, for Opus and Grok, nine-shot (Table~\ref{tab:eval-frontier-v1}). On v1 the E4B adapter at
+$1\times10^{-4}$ (0.807) scores close to Opus and Grok zero-shot (0.780 and 0.773) and below them with nine examples
+(0.890 and 0.870); budget is where they lead most (Opus 9-shot 0.833 strict on budget against E4B 0.000). Retrained
+at $2\times10^{-4}$, E4B reaches 0.863, and its paired differences from both nine-shot runs include zero (below).
+
+\begin{table}[t]
+  \centering
+  \caption{Frontier baselines on the 300 gov-sft-v1 held-out items, for comparison with the Gemma adapters, current
+    scorer, which computes core for every transcript; for the four OpenRouter models core equals strict. These items are not the gov-sft-v2 items of
+    Table~\ref{tab:eval-frontier}.}
+  \label{tab:eval-frontier-v1}
+  \small
+  \begin{tabular}{llll}
+    \toprule
+    Model & Setting & Strict [95\% CI] & Core \\
+    \midrule
+    Claude Opus & zero-shot & 0.780 [0.730, 0.827] & 0.800 \\
+    Claude Opus & 9-shot & 0.890 [0.853, 0.923] & 0.930 \\
+    Grok 4.7 high & zero-shot & 0.773 [0.727, 0.820] & 0.800 \\
+    Grok 4.7 high & 9-shot & 0.870 [0.830, 0.907] & 0.917 \\
+    Kimi K3 & zero-shot & 0.690 [0.633, 0.740] & 0.690 \\
+    DeepSeek V4 Pro & zero-shot & 0.620 [0.560, 0.677] & 0.620 \\
+    Qwen 3.8 & zero-shot & 0.520 [0.463, 0.573] & 0.520 \\
+    GLM 5.3 & zero-shot & 0.440 [0.387, 0.493] & 0.440 \\
+    \midrule
+    Gemma 4 E4B LoRA & zero-shot & 0.807 [0.763, 0.850] & 0.853 \\
+    Gemma 4 E4B LoRA, lr $2\times10^{-4}$ & zero-shot & 0.863 [0.823, 0.903] & 0.890 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% claim C34
+\paragraph{E4B against 12B.}
+Table~\ref{tab:eval-gemma} compares the two Gemma models under the same SFT recipe on the same 300 gov-sft-v1
+items. Strict is 0.807 [0.763, 0.850] for E4B and 0.777 [0.730, 0.823] for 12B, and the paired difference, 12B
+minus E4B, is $-0.030$ [$-0.073$, $+0.010$]: the larger model is not ahead, although E4B has about two thirds of
+the 12B's parameters (Table~\ref{tab:model-sizes}; Figure~\ref{fig:eval-size}). The 12B's low 9-shot score
+is a format failure: in the tool conditions its base model opens Gemma's thought channel on
+290 of 300 items and mostly writes the answer as plain text without the answer tag. E4B never opens it, nor does
+the 12B adapter.
+
+\begin{table}[t]
+  \centering
+  \caption{Gemma 4 E4B and 12B on the 300 gov-sft-v1 held-out items, strict, current scorer. The paired column is
+    12B minus E4B on the same items. The 9-shot paired difference was recorded only under the node's scorer, before
+    the current scorer moved both 9-shot scores, and filling it would need a new paired run on the rescored
+    transcripts, so it is marked not recomputed. Rows
+    without a learning rate are at $1\times10^{-4}$; the E4B rerun at $2\times10^{-4}$ has no 12B counterpart.}
+  \label{tab:eval-gemma}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{llll}
+    \toprule
+    Condition & E4B & 12B & 12B $-$ E4B, paired \\
+    \midrule
+    base, closed book & 0.053 & 0.010 & $-0.043$ [$-0.073$, $-0.017$] \\
+    base + tools, zero-shot & 0.007 & 0.003 & $-0.003$ [$-0.013$, $+0.007$] \\
+    base + tools, 9-shot & 0.563 & 0.200 & not recomputed \\
+    LoRA + tools & 0.807 & 0.777 & $-0.030$ [$-0.073$, $+0.010$] \\
+    LoRA + tools, lr $2\times10^{-4}$ & 0.863 & & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[tbp]
+  \centering
+  \input{figures/chart_size}
+  \caption{Strict accuracy of the LoRA adapters against total parameters (Table~\ref{tab:model-sizes}), with 95\%
+    percentile-bootstrap intervals over items; the value axis does not start at zero. Left: Qwen3.5-4B, Gemma~4 E4B
+    and Qwen3.5-9B trained on gov-sft-v2 and evaluated on its 300 held-out items (Table~\ref{tab:eval-frontier}).
+    Right: E4B and 12B trained on gov-sft-v1 and evaluated on its 300 items, a different set
+    (Table~\ref{tab:eval-gemma}; intervals from Table~\ref{tab:eval-frontier-v1} and claim C34); the 12B is drawn at
+    its stated count of about 12B. Accuracy does not follow parameter count: the 4B minus the 9B is $-0.003$
+    [$-0.037$, $+0.030$] paired, E4B is below both Qwen adapters with more parameters than the 4B, and the 12B minus
+    E4B is $-0.030$ [$-0.073$, $+0.010$].}
+  \label{fig:eval-size}
+\end{figure}
+
+% claim C43
+\paragraph{E4B at a higher learning rate.}
+The learning-rate change that helped the 9B helps the E4B more. Retrained at $2\times10^{-4}$ with the rest of
+its recipe unchanged (\path{bella/jobs/sft-gemma-4-e4b-gov-lr2.toml}) and evaluated on the same 300 gov-sft-v1
+items, the E4B adapter scores strict 0.863 [0.823, 0.903] (core 0.890, format 0.983) against 0.807 [0.763, 0.850]
+at $1\times10^{-4}$, a paired gain of $+0.057$ [$+0.030$, $+0.087$]. Paired with the frontier transcripts of
+Table~\ref{tab:eval-frontier-v1}, its differences from Opus and Grok given nine examples are not distinguishable
+from zero ($-0.027$ [$-0.070$, $+0.020$] and $-0.007$ [$-0.053$, $+0.040$]), and it is above both zero-shot ($+0.083$ [$+0.037$, $+0.133$] and $+0.090$
+[$+0.040$, $+0.143$]). Budget, where the $1\times10^{-4}$ adapter scored 0.000, reaches 0.389, and summary moves
+from 0.500 to 0.812 (Table~\ref{tab:app-family-e4b-lr}). The two runs differ in code commit as well as learning
+rate. Across an earlier pair of commits, messages repeated on two of three conditions on the 28 shared items
+(\S\ref{sec:model}), but the eval code changed between these two runs, so the gain is not attributable to the
+learning rate alone.
+
+% claim C35
+\paragraph{Qwen against Gemma, paired.}
+gov-sft-v2 regenerated the set with two new families, so an item id shared with v1 is not necessarily the same
+item. Of the 300 evaluated items, 259 have the same question and gold answer in both versions; on those we pair the
+Qwen3.5-9B run at $1\times10^{-4}$ with the Gemma runs (Table~\ref{tab:eval-paired}). The Qwen adapter is ahead of
+both Gemma adapters, by $+0.066$ [$+0.031$, $+0.104$] over E4B and $+0.104$ [$+0.062$, $+0.151$] over 12B, and its
+base model is ahead with nine examples as well. For the $2\times10^{-4}$ adapters the matched-item workaround is not
+needed: we retrained E4B on gov-sft-v2 and evaluated it on the 9B's own 300 items, below.
+
+\begin{table}[t]
+  \centering
+  \caption{Qwen3.5-9B (lr $1\times10^{-4}$) minus the Gemma models, strict, paired on the 259 of 300 items whose
+    question and gold answer match between gov-sft-v1 and gov-sft-v2.}
+  \label{tab:eval-paired}
+  \small
+  \begin{tabular}{lll}
+    \toprule
+    Condition & Qwen $-$ E4B & Qwen $-$ 12B \\
+    \midrule
+    LoRA + tools & $+0.066$ [$+0.031$, $+0.104$] & $+0.104$ [$+0.062$, $+0.151$] \\
+    base + tools, 9-shot & $+0.081$ [$+0.019$, $+0.139$] & $+0.463$ [$+0.394$, $+0.533$] \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% claim C44
+\paragraph{E4B on gov-sft-v2.}
+Trained on gov-sft-v2 at $2\times10^{-4}$ (\path{bella/jobs/sft-gemma-4-e4b-gov-v2.toml}) and evaluated with every
+vertical tool declared on the 300 items of the 9B's rerun, E4B scores strict 0.790 [0.743, 0.837] (core 0.793,
+format 0.900). Paired item for item, that is $-0.090$ [$-0.127$, $-0.053$] behind the Qwen3.5-9B adapter,
+$-0.103$ [$-0.153$, $-0.053$] behind Opus with nine examples and $-0.067$ [$-0.117$, $-0.017$] behind Grok with
+nine; against the zero-shot runs it is $+0.030$ [$-0.020$, $+0.080$] for Opus and $+0.057$ [$+0.007$, $+0.110$] for
+Grok. On v1 its differences from the nine-shot runs included zero; on v2 they do not. More than half of the 27-item gap is the budget family,
+and most of that is one behaviour: E4B declines questions it should answer. Both adapters abstain on the same 37
+abstention items and 4 comparison items, but E4B also abstains on 12 of the 16 budget items, 4 memo items and 2
+appraisal items, and its budget score falls to 0.062 against the 9B's 1.000. Of the four budget items it does not
+decline, one is correct, two are wrong and one closes without a well-formed answer tag. The rest of the gap is
+spread thin: health 0.167 against 0.667 on 6 items, summary 0.800 against 1.000 on 15, a few comparison and fiscal
+items. Appraisal is 0.214, 3 of 14, for both; for the 9B the three are the envelope items and the other 11 fail on
+input construction (Appendix~\ref{sec:additional}). Qwen3.5-4B, with 4.21B parameters, about half of E4B's 7.94B, scores close
+to the 9B on the same items (below), which leaves E4B without a role on this task set.
+
+% claim C45
+\paragraph{Qwen3.5-4B.}
+The 4B model that the recipe sweep ran on, trained with the 9B's final recipe (gov-sft-v2, $2\times10^{-4}$,
+\path{bella/jobs/sft-qwen3-5-4b-gov-lr2.toml}) and evaluated on the same 300 items, scores strict 0.877 [0.837,
+0.913] (core 0.887, format 0.980). Its paired difference from the 9B is $-0.003$ [$-0.037$, $+0.030$], and from
+the frontier models given nine examples $-0.017$ [$-0.063$, $+0.023$] (Opus) and $+0.020$ [$-0.023$, $+0.067$]
+(Grok); none of the three is distinguishable from zero. Zero-shot, it is ahead of Opus by $+0.117$ [$+0.063$, $+0.167$] and of Grok by $+0.143$
+[$+0.090$, $+0.197$], and it is $+0.087$ [$+0.043$, $+0.130$] ahead of E4B on the same items. The families trade
+places with the 9B without moving the total: the 4B is lower on compute (0.841 against 0.932) and health, higher on
+fiscal (0.846 against 0.692) and memo, and both score 1.000 on budget and 0.214 (3 of 14) on appraisal. Its memo strict, 7 of
+12, is above the one in four a blind guess of the context indicator would give (\S\ref{sec:eval-subtype}). With
+under half the 9B's parameters (Table~\ref{tab:model-sizes}; Figure~\ref{fig:eval-size}), the 4B is the smallest model in this study whose
+paired differences from the nine-shot frontier runs include zero.
+
+\subsection{Budget and memo by subtype}
+\label{sec:eval-subtype}
+
+% claim C39
+Two families explain most of the gap between strict and core. Table~\ref{tab:eval-subtype} breaks them down by
+subtype for the LoRA adapters (\path{evals/tables/subtype.py}). Budget strict is reachable: the 12B adapter scores
+0.556 on budget, and Qwen3.5-9B gets 9 of 14 feasible budget items strict at $1\times10^{-4}$ and 14 of 14 at
+$2\times10^{-4}$. E4B's 0 of 13 feasible items strict (7 core) at $1\times10^{-4}$ is therefore a model gap at
+that learning rate: on the items it answers, its strict misses lack the context line the gold opens with. At
+$2\times10^{-4}$ E4B's budget family reaches 0.389 strict. Memo strict asks the model to guess. The memo builder
+(\path{training/clara_train/build.py}, \texttt{MEMO\_CONTEXT}) draws the memo's context indicator at random from four
+series, among those with data for that country and year, and the question does not name it; strict credit needs the
+model to name the drawn series, helped only by knowing which series have data. Core does not depend on the draw, so
+it is the more informative memo score: the 9B adapter at $2\times10^{-4}$ gets 0 of 12 memo items strict and 11 of
+12 core in the earlier tool environment, and 3 of 12 strict with every tool declared. Qwen3.5-4B gets 7 of 12
+strict, above the one in four a blind guess would give, which suggests it learnt which series the builder can draw.
+We report both, strict as
+pre-registered. A later version of the set should name the memo's context indicator in the question and state
+whether budget units divide.
+
+\begin{table}[t]
+  \centering
+  \caption{Budget and memo subtypes, LoRA + tools, items correct. Qwen is Qwen3.5-9B at $1\times10^{-4}$ unless noted;
+    E4B on gov-sft-v1, Qwen on gov-sft-v2. Rows marked \emph{all tools} ran with every tool declared, as in the
+    headline runs; the other Qwen rows ran with the earlier tool declaration.}
+  \label{tab:eval-subtype}
+  \begin{tabular}{lrrr}
+    \toprule
+    Model, subtype & $n$ & Strict & Core \\
+    \midrule
+    E4B, budget feasible & 13 & 0 & 7 \\
+    E4B, budget infeasible & 5 & 0 & 0 \\
+    E4B, memo & 13 & 0 & 7 \\
+    Qwen, budget feasible & 14 & 9 & 12 \\
+    Qwen, budget infeasible & 2 & 2 & 2 \\
+    Qwen, memo & 12 & 1 & 11 \\
+    Qwen, lr $2\times10^{-4}$, budget feasible & 14 & 14 & 14 \\
+    Qwen, lr $2\times10^{-4}$, budget infeasible & 2 & 2 & 2 \\
+    Qwen, lr $2\times10^{-4}$, memo & 12 & 0 & 11 \\
+    \midrule
+    Qwen, lr $2\times10^{-4}$, all tools, budget feasible & 14 & 14 & 14 \\
+    Qwen, lr $2\times10^{-4}$, all tools, budget infeasible & 2 & 2 & 2 \\
+    Qwen, lr $2\times10^{-4}$, all tools, memo & 12 & 3 & 10 \\
+    Qwen3.5-4B, all tools, budget feasible & 14 & 14 & 14 \\
+    Qwen3.5-4B, all tools, budget infeasible & 2 & 2 & 2 \\
+    Qwen3.5-4B, all tools, memo & 12 & 7 & 10 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

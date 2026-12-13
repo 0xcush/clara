@@ -1,0 +1,9 @@
+label,value,lo,hi,table,claim,series,group,x,x_table
+Qwen3.5-9B,0.880,0.840,0.917,tab:eval-frontier,C14,qwen,"LoRA adapters, zero-shot",,
+Qwen3.5-4B,0.877,0.837,0.913,tab:eval-frontier,C45,qwen,"LoRA adapters, zero-shot",,
+Gemma 4 E4B,0.790,0.743,0.837,tab:eval-frontier,C44,gemma,"LoRA adapters, zero-shot",,
+Opus,0.893,0.860,0.927,tab:eval-frontier,C33,opus,Nine in-context examples,,
+Grok,0.857,0.813,0.897,tab:eval-frontier,C33,grok,Nine in-context examples,,
+Qwen3.5-9B base,0.597,0.540,0.650,tab:eval-qwen,C14,base,Nine in-context examples,,
+Opus,0.760,0.710,0.807,tab:eval-frontier,C33,opus,Zero-shot,,
+Grok,0.733,0.683,0.783,tab:eval-frontier,C33,grok,Zero-shot,,

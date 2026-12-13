@@ -1,0 +1,18 @@
+{
+  "schema_version": "clara.core.lp.budget/1",
+  "comment": [
+    "0/1 knapsack, one row, budget 10: a (benefit 12, cost 7), b (7, 5), c (7, 5), d (1, 2).",
+    "LP relaxation, fill by benefit/cost: a 12/7, b 7/5, c 7/5, d 1/2. a = 1 (cost 7), 3 left, b = 3/5:",
+    "12 + 21/5 = 81/5 = 16.2. Duals: budget 7/5 (b basic: 7 = 5 * 7/5), a reduced 12 - 49/5 = 11/5 >= 0 at its upper.",
+    "Integer: subsets within 10 are {} 0, {a} 12, {b} 7, {c} 7, {d} 1, {a, d} 13 (cost 9), {b, c} 14 (cost 10),",
+    "{b, d} 8, {c, d} 8; every other subset costs 12 or more. Optimum x = (0, 1, 1, 0), benefit 14.",
+    "Relaxation gap 81/5 - 14 = 11/5 > 0, so the relaxation alone gives measured_gap; the exact B&B proves 14."
+  ],
+  "budget": "10",
+  "programs": [
+    {"id": "a", "kind": "binary", "benefit": "12", "cost": "7"},
+    {"id": "b", "kind": "binary", "benefit": "7", "cost": "5"},
+    {"id": "c", "kind": "binary", "benefit": "7", "cost": "5"},
+    {"id": "d", "kind": "binary", "benefit": "1", "cost": "2"}
+  ]
+}

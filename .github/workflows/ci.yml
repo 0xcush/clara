@@ -1,0 +1,88 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# CPU only, ubuntu-latest (x86_64). Each job mirrors the package's Makefile test target.
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv run --project . --python 3.12 pytest tests -q
+
+  receipts:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: receipts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv run --project . --python 3.12 pytest tests -q
+      - run: uv run --project . --python 3.11 pytest tests -q
+
+  evals:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: evals
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv run --project . --python 3.12 pytest tests -q
+
+  training:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: training
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv run --project . --python 3.11 pytest -q tests
+
+  fhe:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: fhe
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv run --project . --python 3.11 pytest tests -q
+
+  twopc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv run --project mpc/twopc --python 3.11 pytest -q mpc/twopc/tests
+
+  bella:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bella
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv run --project . --python 3.11 pytest -q -m contract
+
+  paper:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: paper
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv run --python 3.12 python check.py structure

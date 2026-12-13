@@ -1,0 +1,165 @@
+# Teacher trajectories for the governance SFT set: Qwen3.5-27B, self-hosted on the testbed's A100, runs the agent loop on
+# training/'s train-split prompts and keeps only the trajectories the verifier scores perfect (teacher_job.py).
+# It is the strongest Apache-2.0 teacher that fits a single 40 GB GPU in quantized form.
+#
+#   bash bella/run.sh lora --config bella/jobs/teacher-qwen35-27b-gov.toml    # through lora_smoke.py's hand-off
+#   python bella/teacher_job.py --config bella/jobs/teacher-qwen35-27b-gov.toml --dry-run --out DIR
+#
+# The job recipient is keys/jobs/teacher-qwen35-27b-gov.recipient; another identity is refused before any download
+# (README.md, "Teacher trajectories").
+#
+# Licence (data rules 2): Apache-2.0 open weights we run ourselves, ungated, no use policy beyond the licence, no
+# sentence on training other models on outputs. The kept rows carry their prompt rows'
+# licences (CC-BY-4.0 World Bank, CC-BY-SA-4.0 V-Dem) and stay age-encrypted and private.
+
+[job]
+name = "teacher-qwen35-27b-gov"
+allowed_models = ["Qwen/Qwen3.5-27B-GPTQ-Int4", "Qwen/Qwen3.5-27B"]
+bound_recipient = true
+
+[model]
+# Path 1 of the loading probe. Read anonymously from https://huggingface.co/api/models/Qwen/Qwen3.5-27B-GPTQ-Int4 on
+# 2026-11-15 (main resolved to this sha): card `license: apache-2.0`, gated false; quantization_config gptq, 4 bits,
+# group 128, desc_act false, sym, with the attention and Gated DeltaNet layers, the MTP head and the vision tower left
+# in bf16 (its `dynamic` excludes .*attn.*, .*mtp.*, .*visual.*): only the MLPs are int4. chat_template.jinja,
+# tokenizer_config.json and tokenizer.json are byte-identical to the 9B's (sha256 a4aee8af..., 316230d6...,
+# 5f9e4d49..., training/sources/qwen35.json), so [teacher] template_key is the 9B's pin.
+id = "Qwen/Qwen3.5-27B-GPTQ-Int4"
+revision = "8f0c09f227ae570e79617c6d9172b59df9c16081"
+url = "https://huggingface.co/Qwen/Qwen3.5-27B-GPTQ-Int4"
+licence = "Apache-2.0"
+licence_name = "Apache-2.0"
+licence_url = "https://huggingface.co/Qwen/Qwen3.5-27B-GPTQ-Int4/blob/8f0c09f227ae570e79617c6d9172b59df9c16081/LICENSE"
+prohibited_use_url = ""
+terms_accepted = ""
+gated = false
+token_env = "HF_TOKEN"
+dtype = "bfloat16"
+attn_implementation = "sdpa"
+quantization = "gptq"
+# The text model's bytes as stored, read from the eleven shards' safetensors headers at the pin: 30,235,043,808 B in
+# all, less the vision tower (921,460,192) and the MTP head (849,398,784), which AutoModelForCausalLM does not load.
+# 26.51 GiB: embed_tokens 2.37 and lm_head 2.37 (bf16), Gated DeltaNet 10.36 and attention 3.13 (bf16), MLP int4
+# with scales 8.29.
+weight_bytes = 28464184832
+
+[fallback]
+# Path 2: the bf16 checkpoint quantized to NF4 by bitsandbytes at load. Read from
+# https://huggingface.co/api/models/Qwen/Qwen3.5-27B on 2026-11-15: 27,781,427,952 parameters (bf16 but 8,448 F32),
+# eleven shards, 55,563,022,432 B to download; card `license: apache-2.0`, gated false; the same LICENSE bytes as
+# the GPTQ repo (sha256 50cbab8a...) and the same template files.
+id = "Qwen/Qwen3.5-27B"
+revision = "fc05daec18b0a78c049392ed2e771dde82bdf654"
+url = "https://huggingface.co/Qwen/Qwen3.5-27B"
+licence = "Apache-2.0"
+licence_name = "Apache-2.0"
+licence_url = "https://huggingface.co/Qwen/Qwen3.5-27B/blob/fc05daec18b0a78c049392ed2e771dde82bdf654/LICENSE"
+prohibited_use_url = ""
+terms_accepted = ""
+gated = false
+token_env = "HF_TOKEN"
+dtype = "bfloat16"
+attn_implementation = "sdpa"
+quantization = "nf4"
+double_quant = true
+# (derived: from the shards' headers) every 2-D weight of the 64 decoder layers is an nn.Linear bitsandbytes
+# quantizes: 24,350,556,160 parameters at 4 bits (12,175,278,080 B), one uint8 absmax per 64 (380,477,440 B) and one
+# fp32 per 256 of those (5,944,960 B) under double quantization; kept as stored: embed_tokens, lm_head, norms, conv1d,
+# A_log and dt_bias, 5,090,901,504 B. 16.44 GiB.
+weight_bytes = 17652601984
+
+[prompts]
+# gov-sft-v2's train split in its json-tools/1 item form (training/, build.py writes train.jsonl), uploaded to the
+# private checkpoint repo beside the qwen35-it rendering sft-qwen3-5-9b-gov.toml [data] pins. The file is byte-identical
+# at that job's revision (3ad7a558) and at this one; url and the licence keys are the SFT job's [data] values. Train
+# prompts only: check_rows refuses any row of another split, a licence outside
+# the allowlist or a private row. Never an evals/ gold set (data rules 1).
+repo_type = "model"
+id = "futuros/clara"
+revision = "57f84fd55e5e95587bf12ab0f76c639a793f432d"
+file = "data/gov-sft-v2/train.jsonl"
+sha256 = "31f7d3dcf5fa074a70acd0fcd190737fd4447c0d7399aa7c59a1de9bdf1894a4"
+url = "https://huggingface.co/futuros/clara/tree/3ad7a55802c746aea49843637e6916a984e9504d/data/gov-sft-v2"
+licence = "CC-BY-SA-4.0 (V-Dem v16 items) and CC-BY-4.0 (World Bank items)"
+licence_url = "https://creativecommons.org/licenses/by-sa/4.0/"
+provenance = "synthetic by our own code (training/) from World Bank WGI (CC BY-4.0) and V-Dem v16 (CC BY-SA-4.0); not model output"
+allowed_licences = ["CC-BY-4.0", "CC-BY-SA-4.0"]
+# agent.shots.FAMILY_ORDER plus policy. health is not scored and planning is scored by reward.planning_score; the
+# job refuses both (teacher_job.UNJUDGED). Rows of a family left out are counted in the record. gov-sft-v2 was built
+# with --verticals appraisal,fiscal: it holds 0 policy rows and 0 planning rows, so policy selects nothing in v2.
+families = ["lookup", "comparison", "change", "compute", "budget", "abstention", "clarify", "memo", "summary",
+            "appraisal", "fiscal", "policy"]
+# 0: every selected prompt; the run order is seeded by sample_seed, so a chunk is a mix of families either way.
+max_prompts = 0
+sample_seed = 20261115
+
+[snapshot]
+# The Qwen eval's snapshot (eval-qwen3-5-9b-gov.toml): the manifests in evalpack/ and their pinned World Bank and
+# V-Dem files on futuros/clara under data/gov-snapshot-v1/ at this revision. seed draws the training mask and must
+# be the build's (gov-sft-v2: --seed 20261107); env.check refuses prompts whose roots differ, before the model is
+# fetched.
+manifest = "training/sources/manifest.json"
+vdem_manifest = "training/sources/vdem_manifest.json"
+source = "repo"
+prefix = "gov-snapshot-v1"
+revision = "3a6b8383157266602739d5be5bc6ec6c78ef80bf"
+seed = 20261107
+
+[teacher]
+format = "qwen35-it"
+template_key = "qwen3.5-9b"
+enums = "scope"
+max_turns = 6
+max_new_tokens = 1024
+# A trajectory whose next prompt would not leave max_new_tokens below this ends there and is dropped.
+max_context_tokens = 12288
+n_samples = 4
+temperature = 0.7
+top_p = 0.95
+# generation_config.json's top_k at both pins, stated so it is not an implicit default.
+top_k = 20
+thinking = false
+seed = 20261115
+checkpoint_prompts = 10
+checkpoint_minutes = 5.0
+
+[checkpoint]
+chunk_minutes = 270
+hub_repo = "futuros/clara"
+keep_local = 2
+
+[memory]
+# Batch 1 (agent.loop runs one trajectory at a time) at max_context_tokens (GiB = 2^30 B):
+#                       gptq    bnb-nf4
+#   weights             26.51   16.44   [model] / [fallback] weight_bytes
+#   KV cache             0.75    0.75   16 full-attention layers x 2 (K, V) x 4 KV heads x 256 x 2 B = 65,536 B/token
+#   linear state         0.14    0.14   48 Gated DeltaNet layers x (48 x 128 x 128 x 4 B fp32 recurrent
+#                                       + 10,240 channels x 4 x 2 B conv)
+#   activations          5.00    5.00   prefill at 12,288 tokens: MLP 12,288 x 17,408 x 2 B x 3 = 1.20, the torch
+#                                       chunk path's fp32 q, k, v and products, about ten of 48 x 12,288 x 128 x 4 B
+#                                       = 2.81, residuals 0.47, one dequantized NF4 weight 0.17; generate keeps one
+#                                       position's logits (logits_to_keep)
+#   context              1.00    1.00   CUDA context, allocator and kernel scratch
+#   estimate            33.40   23.33
+# (assumed) the activation and context lines are sized from the tensors named, not measured; the run records peak
+# memory. Against an A100-40GB's 39.4 GiB less the gate's 2 GiB: gptq leaves 4.0 GiB, bnb-nf4 14.1 GiB.
+limit_gib = 36.0
+kv_bytes_per_token = 65536
+state_bytes = 154927104
+activation_gib = 5.0
+context_gib = 1.0
+
+[dry_run]
+# A tiny random Qwen3.5 in the pinned layer pattern (teacher_job.dry_model), eval_job's hashed-word tokens.
+hidden_size = 64
+intermediate_size = 128
+num_hidden_layers = 4
+num_attention_heads = 4
+num_key_value_heads = 2
+head_dim = 16
+linear_num_key_heads = 2
+linear_num_value_heads = 4
+linear_key_head_dim = 16
+linear_value_head_dim = 16
+prompts = 6
+max_new_tokens = 8

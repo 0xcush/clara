@@ -1,0 +1,7 @@
+{
+  "source": "wb-wdi",
+  "countries": ["ARG", "BRA", "CHL", "HTI"],
+  "series": ["NY.GDP.PCAP.CD", "SP.DYN.LE00.IN", "SI.POV.GINI"],
+  "years": [2017, 2021],
+  "langs": ["en", "es", "pt"]
+}

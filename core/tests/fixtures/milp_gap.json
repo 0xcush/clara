@@ -1,0 +1,15 @@
+{
+  "schema_version": "clara.core.lp.budget/1",
+  "comment": [
+    "0/1 knapsack, budget 8: go/no-go projects a (benefit 10, cost 5), b (6, 4), c (5, 4).",
+    "LP relaxation, fill by benefit/cost: a 2, b 1.5, c 1.25. a = 1 (cost 5), 3 left, b = 3/4: 10 + 4.5 = 14.5.",
+    "Integer: subsets within 8 are {}, {a} 10, {b} 6, {c} 5, {b, c} 11 (cost 8); {a, b} and {a, c} cost 9.",
+    "Incumbent x = (0, 1, 1), benefit 11. Relaxation bound 14.5, certified gap 14.5 - 11 = 3.5: measured_gap."
+  ],
+  "budget": "8",
+  "programs": [
+    {"id": "a", "kind": "binary", "benefit": "10", "cost": "5"},
+    {"id": "b", "kind": "binary", "benefit": "6", "cost": "4"},
+    {"id": "c", "kind": "binary", "benefit": "5", "cost": "4"}
+  ]
+}

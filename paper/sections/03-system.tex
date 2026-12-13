@@ -1,0 +1,108 @@
+\section{System overview}
+\label{sec:system}
+
+Figure~\ref{fig:architecture} follows one answer from question to receipt and marks which steps are
+deterministic, which are stochastic and which are signed.
+
+\paragraph{Flow.}
+A question arrives as text. The model plans by emitting typed tool calls: each pre-answer line is one call
+whose JSON arguments must validate against that tool's schema. Lookup tools (\texttt{get\_indicator},
+\texttt{compare}, \texttt{change} and others) read a content-addressed snapshot of open World Bank and V-Dem data.
+\texttt{compute} does exact arithmetic over looked-up values: changes, growth rates, rankings and gaps to the best
+value among the countries (\S\ref{sec:model} defines each). Decision tools take a typed document and run
+\texttt{clara\_core} (\S\ref{sec:core}), which produces every budget allocation (\texttt{solve\_budget}), project
+appraisal (\texttt{appraise\_projects}) and fiscal scenario (\texttt{fiscal\_scenarios}); we call the appraisal and
+fiscal tools the \emph{vertical tools}, since the second version of the question set adds them for two new
+families. A tax-transfer microsimulation tool (\texttt{simulate\_policy}) exists in the core but is not declared
+in any evaluation of this paper.
+The executors are pure: the same arguments give the same result bytes. A call that fails to parse or validate, or
+a document the core rejects, returns an error record that the model sees in place of a result. The loop
+alternates model turns and tool results for up to 6 model turns and ends on a final line tagged
+\texttt{[answer]}, \texttt{[abstain:\ldots]} or \texttt{[clarify:\ldots]}. Tool results are canonical JSON whose
+numbers are strings, and every value the model may quote sits in a record that carries a cite id: a snapshot cell
+names its chunk, span and Merkle leaf hash; a core result is cited as \texttt{core:}\emph{digest} of its
+certificate or output, and the vertical tools return figures only from a result their verifier accepts. The
+answer cites those ids inline, and training targets contain no number that is absent from the question or the
+tool results (\S\ref{sec:model}). After the run, a receipt is built on the key host (the machine that holds the age identity and the signing key and ran the benchmarks): each citation is resolved to its
+chunk and inclusion proof, each core call is re-solved from the canonical bytes of its input document, and the
+receipt binding question, answer, snapshot root, model and adapter digests, code commit and core digests is signed
+with Ed25519 (\S\ref{sec:receipts}). In the runs reported here the model and the executors ran in BELLA II
+sessions, and the transcripts were decrypted and receipted on the key host; testbed jobs never sign, because the
+signing key never leaves the key host (\S\ref{sec:testbed}). Appendix~\ref{sec:operations} lists the artefact and digest
+each step emits.
+
+\begin{figure}[t]
+  \centering
+  \input{figures/architecture}
+  \caption{One answer end to end, where each step ran, and what an auditor re-checks (outlined) or has to trust
+    (shaded). Deterministic: tool executors over the content-addressed snapshot and the
+    core with its independent checker, both canonical JSON in and out. Stochastic: the model's choice of calls
+    and its prose, which carries figures only by copying them from tool results. Signed: the receipt, built and
+    signed on the key host after the run, which binds the question, the answer, the snapshot root and each cited
+    chunk's inclusion proof, the model and adapter digests, the code commit and every core input, output and
+    certificate digest.}
+  \label{fig:architecture}
+\end{figure}
+
+% claim C1
+% claim C13
+\paragraph{Repeatability.}
+The paper uses ``deterministic'' in one sense only, and the other sections refer back here. \emph{Core
+byte-determinism} is measured: the core records every solver option in its output digest, and on the key host each of
+the 12 instances of its determinism suite has one output hash over 5 in-process solves and a fresh subprocess
+(\S\ref{sec:core}). Across machines the evidence is the 114 core calls the adapters made on the BELLA II node
+during evaluation, which re-solve on the key host to the same output hash (\S\ref{sec:receipts}); those are the inputs
+the models built, not the suite's instances, so an auditor elsewhere can re-check a core certificate but has no
+platform-level guarantee of reproducing its output bytes. \emph{Greedy decoding} of the open models is deterministic in
+principle on a fixed software stack and was measured once, on the 28 items two E4B evaluation sessions shared,
+under a code change between the sessions (\S\ref{sec:model}). \emph{Frontier sampling} is not controlled: Claude
+Opus and Grok run through their providers' command-line clients, which set the decoding parameters themselves
+(\S\ref{sec:evaluation}). Nothing in the design rests on decoding being repeatable, since the model contributes
+only the choice of calls, the citations and the wording, and the receipt records what was used without making any
+of it correct.
+
+% claim C21
+% claim C30
+% claim C31
+\paragraph{Trust boundaries.}
+Three parties take part, and each holds and trusts different things. The BELLA II node ran the model, the tool
+executors and the core in the clear, from a bundle cut from a clean commit and checked file by file
+(\S\ref{sec:testbed}); its administrators can read a live session, so only open or synthetic data went there, and it
+held no signing key and no key-host identity. The key host held the age identity and the signing key, decrypted the sealed
+transcripts, re-solved every core call and signed. An auditor holds the receipt, the signer's public key and whatever
+artefacts the operator releases. The signer is trusted for what it asserts (the model name, the commit and which
+chunks are cited), the core's checker for implementing its conditions as written, and the World Bank and V-Dem for
+the documents the snapshot hashes; everything else the auditor recomputes. When one institution runs every step, node
+and key host become one host it controls, and the boundary that remains lies between that operator and its auditors.
+
+% claim C7
+\paragraph{What a receipt proves, and what it does not.}
+The threat model for auditability is the receipts lane's. The adversary can read and rewrite receipts, manifests
+and artefacts in transit and at rest, including on the testbed and in the platform's remote store, and can obtain receipts
+for questions of its choice; it does not hold the signing key. From a receipt and the signer's public key alone,
+an auditor learns that the key holder signed exactly these payload bytes and, assuming Ed25519 is existentially
+unforgeable under chosen-message attack (EUF-CMA), SHA-256 is collision resistant and the public key is the real
+one, that no bound field was changed afterwards (proven on paper in \S\ref{sec:receipts}, not machine-checked); and
+that each cited chunk is the leaf at its index of the snapshot tree the signer committed to. Given the artefacts as well, the auditor recomputes every bound digest, and
+given a core input document re-runs the core and its checker. A receipt does not show that the answer is true or
+follows from its citations, that the named weights and commit produced it, when it was made or whether it is
+fresh, that the snapshot's documents are authentic, or anything after a key compromise; and a dishonest key
+holder can change, undetected, the fields only the signer asserts: the model name, the code commit, and which
+chunks are cited and in what order. Core optimality is the certificate checker's statement, which the receipt
+binds only by digest. This section concerns integrity and auditability. Confidentiality, who holds the keys,
+the weights and the inputs in the plaintext, CKKS, 2PC and packed-output settings, is set out in
+\S\ref{sec:encrypted} (Table~\ref{tab:enc-holders}). Table~\ref{tab:ops-checklist} turns this split into the checks an
+auditor runs before relying on an answer.
+
+% claim C22
+% claim C32
+\paragraph{Extending the scope.}
+A country or a World Bank series enters through the source manifests and the scope file
+(\path{training/sources/manifest.json}, \path{training/sources/scope_gov_v0.json}). The fetcher refuses a series whose
+recorded licence is not CC BY 4.0 and keeps the licence with the file (\path{training/README.md}); the snapshot gets a
+new Merkle root; and since countries and series are enums of the tool schemas, the schemas change with the scope. The
+question set is then rebuilt by \path{training/clara_train/build.py}, the adapter retrained on it and each evaluation
+job re-pinned to the new files: an adapter is evaluated only on the scope it was trained on. A new computation, such
+as the input-output multipliers the core lacks, enters as a core module with canonical JSON input and output, its
+digests and a verifier that imports no solver, behind a typed tool. \path{evals/attest} re-solves four core tools by
+name (\path{evals/README.md}), and a new tool has to join that list before its outputs are re-solved and bound.

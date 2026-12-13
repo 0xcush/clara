@@ -1,0 +1,91 @@
+\section{Testbed and reproducibility}
+\label{sec:testbed}
+
+Training and the open-model evaluations ran on the RedCLARA / CEDIA BELLA II~\cite{redclara-bella2} testbed in Ecuador,
+and the frontier-model baselines (Claude Opus, Grok) ran from the key host through the vendors command-line
+clients over the same items and tool interface. The testbed offers JupyterLab sessions on one A100-SXM4-40GB
+each, at most two sessions at once across the pilot's users, with no batch scheduler and no
+scheduler CLI on the node. The platform's properties below shaped the job design, and
+\texttt{bella/RUN\_CONTRACT.md} pairs each with the check that enforces it. (i) The idle cull fires after 45~min even with a busy GPU, and
+\texttt{nohup}, \texttt{tmux} and silent cells count as idle, so every long job prints a progress line into its
+notebook cell at least every 120~s. (ii) A session ends with SIGTERM, a save, and SIGKILL 90~s later with no
+warning; a job checkpoints within its own 60~s bound, which needs training and eval steps shorter than the grace.
+(iii) The home directory is a git repository that the platform commits and pushes to a remote store at session
+start and stop, and the store drops files over 100~MB, so saved on the testbed means published, and large encrypted
+artefacts go to a private Hugging Face repository that accepts only \texttt{.age} files. (iv) The session
+environment is rebuilt every session from hash-locked requirements (Python 3.11, wheels only, no compilers on the
+node, the image's torch never reinstalled). (v) The testbed's administrators can read everything on the node, live sessions
+included (\S\ref{sec:ethics}). Before every real run the node executes the contract test suite on CPU and refuses
+to start unless it passes; a contended node ran it in 5,970~s against about 1,345~s, so the gate measures the
+node's speed first and stretches only the suite's hang guards by it, never an assertion.
+
+% claim C20
+\paragraph{Checkpoint and resume.}
+Every run starts from a job config committed in \texttt{bella/jobs/}. Training writes encrypted checkpoints
+every few steps and at each chunk end, records each checkpoint's sha256, and resumes from the newest one, locally
+or from the private Hugging Face repository that holds encrypted checkpoints (the hub, \path{bella/hub.py}), with no
+manual step. The CPU drills in \texttt{bella/tests/test\_lora\_resume.py} establish the
+protocol: a run killed with SIGKILL inside an optimizer step, or stopped by the SIGTERM drill, resumes to a
+result bit-identical to the uninterrupted run, and a checkpoint whose sha256 does not match the record is
+skipped. On the A100, \texttt{lora-gemma-4-12b-dolly} (3 sessions, 4.0~h of step time) and
+\texttt{sft-qwen3-5-9b-gov} (3 sessions, 4.4~h of step time; Table~\ref{tab:sessions}) finished across session
+boundaries, and the 12B governance eval resumed from the hub with no
+finished work lost after a session dropped on the testbed side. We have no bit-identical comparison between a resumed
+and an uninterrupted A100 run; the bit-identity result is the CPU drill's.
+
+% claim C21
+\paragraph{What goes up.}
+Each upload is a bundle cut from a clean git commit; \texttt{bella/manifest.py} lists every file and
+\texttt{bella/gate.py} admits a file only if it is plain source or configuration text under the size limit, trips
+no secret pattern, is not a symlink, and, for the age recipient, is a real public key rather than the
+placeholder. The node re-checks the unpacked bundle against its \texttt{BUNDLE.json} before any file is sourced.
+Every run in Table~\ref{tab:sessions} was launched from such a cut. The gate does not check licences, which are
+held by the data builders and the job configs (\S\ref{sec:ethics}), and a secret spelled in an encoding the scan
+cannot see is not caught.
+
+% claim C30
+\paragraph{What comes down.}
+Outputs are sealed before the session ends: every file a run leaves under the synced home must either be an age
+file with the two X25519 stanzas bella writes (the key-host recipient and the job's) or appear on the cleartext policy
+list of \texttt{bella/pack-policy.toml}. Two checks enforce this file by file: on the node, \texttt{preflight.py}
+before the remote-store push, which can check age structure only because the node holds no key-host identity; on the key host,
+the staged check with the identity, which decrypts. Both checks exist and are tested. Running the preflight
+before a push is a procedural step, and no per-run audit result is recorded; \S\ref{sec:encrypted} states what
+encryption at rest protects and what it does not.
+
+% claim C24
+\paragraph{Session accounting.}
+Table~\ref{tab:sessions} lists every trained run, built by \path{paper/scripts/sessions_table.py} from the
+decrypted run records. The two \texttt{*-dolly} runs are LoRA runs on databricks-dolly-15k, an open instruction
+set (CC BY-SA 3.0), made before the governance set existed to test the job machinery. Training hours are the
+final step times the mean seconds per step over the chunks that timed it, so model download, loading, checkpoint
+uploads and the minutes lost to a kill are not included, and steps redone after a resume are not counted twice.
+Throughput is training tokens per second, the median the record gives; the GRPO record does not carry one. GPU
+memory is the largest \texttt{max\_memory\_allocated} over chunks. Evaluation jobs are not listed; they carry no
+step timing in their records.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Trained runs on the BELLA II A100-40GB, from the decrypted run records
+(\texttt{paper/scripts/sessions\_table.py}). Hours are step time only; a dash marks a figure the record does not
+carry.}
+\label{tab:sessions}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Run & Sessions & Resumes & Steps & Train h & tok/s & GPU (GB) \\
+\midrule
+\texttt{lora-gemma-2-2b-dolly} & 1 & 0 & 844 & 0.6 & 1,087 & 23.0 \\
+\texttt{lora-gemma-4-12b-dolly} & 3 & 2 & 844 & 4.0 & 163 & 29.2 \\
+\texttt{sft-gemma-4-12b-gov} & 1 & 0 & 312 & 2.4 & 893 & 30.6 \\
+\texttt{sft-gemma-4-e4b-gov} & 1 & 0 & 312 & 1.4 & 1,507 & 21.4 \\
+\texttt{sft-gemma-4-e4b-gov-lr2} & 1 & 0 & 312 & 1.6 & 1,323 & 21.4 \\
+\texttt{sft-gemma-4-e4b-gov-v2} & 1 & 0 & 312 & 1.6 & 1,650 & 21.9 \\
+\texttt{grpo-gemma-4-e4b-gov} & 1 & 0 & 51 & 4.4 & -- & 27.8 \\
+\texttt{sft-qwen3-5-4b-gov-lr2} & 1 & 0 & 312 & 4.0 & 762 & 17.2 \\
+\texttt{sft-qwen3-5-9b-gov} & 3 & 2 & 312 & 4.4 & 679 & 27.2 \\
+\texttt{sft-qwen3-5-9b-gov-lr2} & 1 & 0 & 312 & 4.3 & 721 & 27.5 \\
+\texttt{sft-qwen3-5-9b-gov-v3} & 1 & 0 & 312 & 4.4 & 740 & 26.6 \\
+\bottomrule
+\end{tabular}
+\end{table}

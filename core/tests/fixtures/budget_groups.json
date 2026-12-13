@@ -1,0 +1,22 @@
+{
+  "schema_version": "clara.core.lp.budget/0",
+  "comment": [
+    "Ratios benefit/cost: health1 5, edu1 2, health2 1.5, edu2 1, infra1 0.5.",
+    "Floor infra: 4 x_infra1 >= 8, so x_infra1 = 2 (lowest ratio, held at the floor): cost 8, benefit 4.",
+    "Cap health: x_health1 + 2 x_health2 <= 5; health1 has the best ratio, x_health1 = 5: cost 5, benefit 25.",
+    "Left: 30 - 8 - 5 = 17. edu1 (ratio 2 > 1.5 > 1) gets 17/2 = 8.5 units (<= hi 10): benefit 34.",
+    "Optimum x = (edu1 8.5, edu2 0, health1 5, health2 0, infra1 2), benefit 4 + 25 + 34 = 63."
+  ],
+  "budget": "30",
+  "programs": [
+    {"id": "edu1", "benefit": "4", "cost": "2", "hi": "10"},
+    {"id": "edu2", "benefit": "3", "cost": "3", "hi": "10"},
+    {"id": "health1", "benefit": "5", "cost": "1", "hi": "8"},
+    {"id": "health2", "benefit": "3", "cost": "2", "hi": "10"},
+    {"id": "infra1", "benefit": "2", "cost": "4", "hi": "5"}
+  ],
+  "groups": [
+    {"id": "health", "programs": ["health1", "health2"], "cap": "5"},
+    {"id": "infra", "programs": ["infra1"], "floor": "8"}
+  ]
+}

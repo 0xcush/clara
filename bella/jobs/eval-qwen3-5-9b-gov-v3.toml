@@ -1,0 +1,149 @@
+# eval-qwen3-5-9b-gov-lr2v.toml on gov-sft-v3, for the lr 2e-4 adapter trained on v3 (sft-qwen3-5-9b-gov-v3.toml).
+# gov-sft-v3 is gov-sft-v2 with only the appraise_projects calls and declaration in the flows form
+# (training/APPRAISAL.md), written by python -m clara_train.reform from v2's own items: same ids, questions, tool
+# results and final answers; 36, 36 and 40 of the 1,000-item test splits changed (those with an appraisal call). Why:
+# the appraisal diagnosis of Qwen3.5-9B with the vertical tools declared (Nov 2026).
+#
+# Same [model], [items] sample, sample_seed and max_items_per_split, [snapshot] and [eval] settings as lr2v, so the
+# rows pair item for item with the v2 runs (evals/tables/compare.py pairs on the item id and the question-and-gold
+# hash) and with frontier reruns on v3. [items] and [items.shots] point at the v3 files. Two conditions, as lr2v:
+# tools-base-k9, so the 9-shot baseline sees flows-form shots, and tools-lora on the v3 adapter. Reached through
+# run.sh's lora stage (lora_smoke.py hands an [eval] config to eval_job.py):
+#
+#   bash bella/run.sh lora --config bella/jobs/eval-qwen3-5-9b-gov-v3.toml --max-minutes 270 --assistant-disabled-confirmed
+#
+# Not yet run. [adapter] is the SFT run's final checkpoint, pinned by the maintainer on 2026-11-25. keys/jobs/eval-qwen3-5-9b-gov-v3.recipient is sft-qwen3-5-9b-gov-lr2's line, byte
+# for byte, the v3 SFT run's too, so this job's blob opens that checkpoint (TESTBED.md, "Eval job", first option).
+#
+# Licence: the model is Apache-2.0, ungated (sft-qwen3-5-9b-gov.toml). Items are training/'s own synthetic held-out
+# splits over World Bank WGI (CC-BY-4.0) and V-Dem v16 (CC-BY-SA-4.0); transcripts and the report carry V-Dem-derived
+# values and are labelled CC-BY-SA-4.0. They stay age-encrypted and private.
+#
+# Attention: both conditions run sdpa, as in eval-qwen3-5-9b-gov.toml (its header says why); the declared vertical
+# tools lengthen the system turn, which eager would make costlier still. [model] keeps that job's eager default,
+# which no condition here uses.
+
+[job]
+name = "eval-qwen3-5-9b-gov-v3"
+allowed_models = ["Qwen/Qwen3.5-9B"]
+bound_recipient = true
+
+[model]
+id = "Qwen/Qwen3.5-9B"
+# The SFT job's pin (sft-qwen3-5-9b-gov.toml [model] revision): the adapter is evaluated on the base it trained on.
+revision = "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+url = "https://huggingface.co/Qwen/Qwen3.5-9B"
+licence = "Apache-2.0"
+licence_name = "Apache-2.0"
+licence_url = "https://huggingface.co/Qwen/Qwen3.5-9B/blob/c202236235762e1c871ad0ccb60c8ee5ba337b9a/LICENSE"
+prohibited_use_url = ""
+terms_accepted = ""
+gated = false
+token_env = "HF_TOKEN"
+dtype = "bfloat16"
+attn_implementation = "eager"
+
+[adapter]
+# The SFT job's config in this bundle and the run whose final checkpoint is loaded: runs/<run>/step-<step>.age in
+# [checkpoint] hub_repo, held to sha256 before decryption. Filled by the maintainer on 2026-11-25 from the SFT run's
+# decrypted record.json: 312 of 312 steps over two sessions (resumed from step 10), code commit 8b5ae53; the sha256 is
+# the ciphertext's and equals the Hugging Face LFS sha256 of that file.
+config = "sft-qwen3-5-9b-gov-v3.toml"
+run = "sft-qwen3-5-9b-gov-v3"
+step = 312
+sha256 = "65c33d6f26f62f8f20a3f5211c6f7e0d3855dcebb0f03650cfbf5c5c6c71d8f4"
+
+[items]
+# training/'s held-out splits of the build sft-qwen3-5-9b-gov-v3.toml [data] trained on, json-tools/1 item files as
+# reform.py writes them, uploaded to the private checkpoint repo. The splits are held out only against that build's
+# train split. gov-sft-v3 (gov-sft-v2, seed 20261107, re-formed): the maintainer uploaded these files at revision
+# a662722, with the sha256s below. Never an evals/ gold set or the real-question private set (data
+# rules 1 and 4): a row flagged private refuses the job.
+repo_type = "model"
+id = "futuros/clara"
+revision = "a662722e74f8d06c3d97f4d9ff581adbe338712b"
+url = "https://huggingface.co/futuros/clara/tree/a662722e74f8d06c3d97f4d9ff581adbe338712b/data/gov-sft-v3"
+licence = "CC-BY-SA-4.0 (V-Dem v16 items) and CC-BY-4.0 (World Bank items)"
+licence_url = "https://creativecommons.org/licenses/by-sa/4.0/"
+provenance = "synthetic by our own code (training/) from World Bank WGI (CC BY-4.0) and V-Dem v16 (CC BY-SA-4.0); not model output"
+allowed_licences = ["CC-BY-4.0", "CC-BY-SA-4.0"]
+# The E4B eval's sample (eval_job.stratified_sample). (assumed) N is sized for one 270-min chunk on the E4B; the
+# maintainer resizes it from the first chunk's measured seconds per item on the 9B.
+max_items_per_split = 100
+sample = "stratified"
+sample_seed = 20261109
+
+[items.shots]
+# The in-context shot pool of k-shot conditions: the same build's train split (json-tools/1), fetched at its own
+# revision, held to sha256 and row-checked as the split files are (split train). Pinned with the splits.
+file = "data/gov-sft-v3/train.jsonl"
+sha256 = "f20b879fe367a0bfb253ead496d6cef1299af99b0c71817fb36aac9935bf8f8d"
+revision = "a662722e74f8d06c3d97f4d9ff581adbe338712b"
+
+[items.split.test-template]
+file = "data/gov-sft-v3/test-template.jsonl"
+sha256 = "dc19f7fbad4304a3d2251041c8834a57d27dcd05cc8b82da5e41de98fa42bd6a"
+
+[items.split.test-country]
+file = "data/gov-sft-v3/test-country.jsonl"
+sha256 = "865ddc6dd751be091ce957ee0af1f0a4f522c3ed9ed7192974f708689dfcfe4c"
+
+[items.split.test-year]
+file = "data/gov-sft-v3/test-year.jsonl"
+sha256 = "07dbe12c5b511c80016479ca0ad7d680679160fa5dbc329d1eadfc2655bcb96a"
+
+[snapshot]
+# The E4B eval's snapshot: the manifests in evalpack/ (training/sources/) and their pinned World Bank and V-Dem files on
+# futuros/clara under data/gov-snapshot-v1/ at this revision, each written only when its bytes hash to the pin.
+# Independent of the model. seed is the build's: it draws the training mask, so it must be the seed the pinned build
+# used (gov-sft-v1 and gov-sft-v2: 20261107).
+manifest = "training/sources/manifest.json"
+vdem_manifest = "training/sources/vdem_manifest.json"
+source = "repo"
+prefix = "gov-snapshot-v1"
+revision = "3a6b8383157266602739d5be5bc6ec6c78ef80bf"
+seed = 20261107
+
+[eval]
+format = "qwen35-it"
+template_key = "qwen3.5-9b"
+enums = "scope"
+max_turns = 6
+max_new_tokens = 1024
+seed = 0
+# Progress is written (encrypted, uploaded) after this many items of a condition, or this many minutes, whichever first.
+checkpoint_items = 25
+checkpoint_minutes = 5.0
+# agent.report's defaults.
+n_boot = 1000
+report_seed = 20261108
+
+[[eval.condition]]
+# eval-qwen3-5-9b-gov.toml's base-model baseline, as defined there: one shot per family, no adapter.
+name = "tools-base-k9"
+tools = true
+adapter = false
+shots = 9
+attn_implementation = "sdpa"
+
+[[eval.condition]]
+name = "tools-lora"
+tools = true
+adapter = true
+attn_implementation = "sdpa"
+
+[checkpoint]
+chunk_minutes = 270
+hub_repo = "futuros/clara"
+keep_local = 2
+
+[memory]
+# Inference only: the text model's bf16 weights (8,953,803,264 params, 16.7 GiB; the vision tower and MTP head are
+# not loaded), the KV cache of a 6-turn conversation on the 8 full-attention layers, the Gated DeltaNet layers' fixed
+# recurrent and conv states, and the CUDA context.
+limit_gib = 36.0
+
+[dry_run]
+# The tiny random model lora.py's dry runs use (the SFT config's [dry_run] shapes the adapter), hashed-word tokens.
+max_new_tokens = 8
+items_per_split = 2

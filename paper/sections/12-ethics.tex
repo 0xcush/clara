@@ -1,0 +1,56 @@
+\section{Ethics and data governance}
+\label{sec:ethics}
+
+The pilot ran under one constraint that decides most of this section: the testbed is a public room. The testbed's
+admins can read everything on the node, including a live session's memory, and the work folder is pushed to
+the remote store at every session stop. We therefore treated anything processed or stored there in the clear as
+published, and kept everything that is not open-licensed or synthetic off it.
+
+% claim C21
+\paragraph{What runs where.}
+Only open-licensed data, synthetic data written by our own code, our source code and weights trained on those
+go to the testbed. The bundle gate of \S\ref{sec:testbed} enforces the mechanical part of this rule (clean
+commit, source text only, no secret patterns, no symlinks); it does not read licences, which are enforced where
+the data is built. Signing keys, the key-host decryption identity, retrieval indexes, connector configurations and
+private evaluation data are excluded from the testbed by the same rule. What was checked is the bundle gate on
+every cut before upload, and again on the node, and the manifest audit that lists each bundle's files. The one private dataset the project holds, real user questions
+from the Futuros platform (142 distinct, about 62 of them human), stayed on the key host and was never sent to the testbed;
+the evaluation planned on it was dropped from this month's scope, so no result in this paper uses it.
+
+% claim C22
+\paragraph{Training data.}
+The governance training sets are written by our code from open data: 15 World Bank WDI/WGI series
+\cite{worldbank-wdi,kaufmann2011wgi} under
+CC BY 4.0, with licences read per series from the API metadata, and the V-Dem v16 core indices
+\cite{coppedge2026vdem16} under
+CC BY-SA 4.0, pinned by commit and sha256, plus synthetic budget programmes scaled to each country's real GDP
+and central government expense.
+Every output file carries a provenance record, the build refuses any cell whose source has no licence record,
+and every target is written from tool results, so no model output enters the set. Text from Claude, Grok,
+or any other commercial model is never training data, since their terms forbid it: the distillation
+path in \texttt{training/} refuses a transcript produced through a vendor command-line client before reading any row.
+Because the sets adapt V-Dem, the files are CC BY-SA 4.0 as a whole, and we take the conservative reading that
+the adapters trained on them are released under CC BY-SA 4.0 with the V-Dem attribution. The governance set, whose
+held-out splits are the released benchmark, has a datasheet \cite{gebru2021datasheets}, as does the earlier
+cited-accuracy bench in \texttt{evals/bench}, and the encrypted-inference model has a model card
+\cite{mitchell2019modelcards}.
+
+% claim C33
+\paragraph{Frontier outputs.}
+The frontier baselines of \S\ref{sec:evaluation} (Claude Opus, Grok, and open-weight models served through a
+zero-data-retention route) were queried on held-out items only. Their outputs are scored and reported and never
+enter a training set.
+
+% claim C23 (dropped, not applicable)
+\paragraph{Memorisation.}
+Canary-exposure and extraction tests \cite{carlini2019secretsharer,carlini2021extracting} were dropped as not
+applicable: the released adapters trained only on open or synthetic data.
+
+% claim C30
+\paragraph{Outputs at rest.}
+Inputs on the testbed are public by construction; what the runs produce (checkpoints, adapters, transcripts,
+logs, metrics) is sealed to age recipients before the session ends and decrypted only on the key host, and the
+checks of \S\ref{sec:testbed} hold the synced home to sealed files and a cleartext allowlist. This protects
+storage and the remote-store push, not a live session: an admin on the node can read the job key and the decrypted
+state while a run lasts (\S\ref{sec:encrypted}). That limit is why the data rule, not encryption, is what keeps
+private data off the testbed.

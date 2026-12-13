@@ -1,0 +1,8 @@
+{
+  "source": "wb",
+  "countries": ["ARG", "BRA", "CHL", "HTI", "COL"],
+  "series": ["NY.GDP.PCAP.CD", "SP.POP.TOTL", "SP.DYN.LE00.IN", "SI.POV.GINI", "GC.XPN.TOTL.GD.ZS",
+             "GC.DOD.TOTL.GD.ZS", "GOV_WGI_GE.EST", "GOV_WGI_CC.EST"],
+  "years": [2014, 2021],
+  "langs": ["en", "es", "pt"]
+}

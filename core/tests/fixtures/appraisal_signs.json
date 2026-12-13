@@ -1,0 +1,16 @@
+{
+  "schema_version": "clara.core.appraisal/0",
+  "comment": [
+    "Bonner chapter 2 example 2.10: net benefits -200, +460, -264.",
+    "The book states two internal rates of return, 10% and 20%. Both roots are exact.",
+    "Two sign changes, so the appraisal reports multiple or none and does not pick one of them."
+  ],
+  "discount_rate": "0.05",
+  "projects": [
+    {
+      "id": "example-2.10",
+      "benefits": ["0", "460", "0"],
+      "costs": ["200", "0", "264"]
+    }
+  ]
+}

@@ -1,0 +1,210 @@
+\appendix
+
+\section{Additional results}
+\label{sec:additional}
+
+\subsection{Per-family results}
+
+% claim C42
+Table~\ref{tab:app-family-qwen} breaks the gov-sft-v2 results down by family: the Qwen3.5-9B adapter at
+$2\times10^{-4}$ and its base model with nine examples, both with every tool of training declared, against Claude
+Opus and Grok 4.7 high on the same 300 items (strict, tools in every column). The adapter scores 1.000 on
+abstention, budget, change, clarify and summary, at or above both frontier models given nine examples. Memo is
+0.250 (3 of 12) and low for every model, because strict credit needs a guess of the memo's context indicator, which
+the question does not name (Section~\ref{sec:eval-subtype}).
+Fiscal moves from 0.154 to 0.692 once its tool is declared.
+
+Appraisal is where the adapter is weakest and Opus leads most: 13 of 14 with nine examples (0.929) against the
+adapter's 3 of 14 (0.214), the three envelope items and none of the 11 items that need \texttt{appraise\_projects}.
+Opus solves the same items through the same tool interface, so the task is solvable from that interface and the
+failure is the adapter's. The transcripts show where it fails. The adapter calls \texttt{appraise\_projects} on all 11 appraisal items that need
+it, but in every one its first call drops the leading 0 of each benefits list (the gold inputs start benefits at
+year 0, the capital-cost year); the core refuses the call because benefits and costs differ in length, and the
+retry shifts the flows to make the lengths match, so the certified output is computed on wrong inputs (a health
+clinic's NPV of 8.14 against about 4.7 from the item's flows). The other 3 appraisal items are envelope
+questions, which ask for a selection of projects without stating the capital envelope; the expected answer is a
+request for it, and the adapter gives one. The scorer and the evaluation code behave as designed on these items;
+the error is in the input the model builds.
+
+\begin{table}[h]
+  \centering
+  \caption{gov-sft-v2 by family, strict, every tool declared, same 300 items and nine examples; all twelve
+    gov-sft-v2 families. Qwen is Qwen3.5-9B; LoRA at $2\times10^{-4}$, zero-shot.}
+  \label{tab:app-family-qwen}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lrllllll}
+    \toprule
+    & & \multicolumn{2}{c}{Qwen3.5-9B} & \multicolumn{2}{c}{9-shot} & \multicolumn{2}{c}{zero-shot} \\
+    \cmidrule(lr){3-4} \cmidrule(lr){5-6} \cmidrule(lr){7-8}
+    Family & $n$ & LoRA & base, 9-shot & Opus & Grok & Opus & Grok \\
+    \midrule
+    abstention & 37 & 1.000 & 0.784 & 1.000 & 1.000 & 0.919 & 0.892 \\
+    appraisal & 14 & 0.214 & 0.000 & 0.929 & 0.429 & 0.214 & 0.143 \\
+    budget & 16 & 1.000 & 0.500 & 0.812 & 0.938 & 0.000 & 0.000 \\
+    change & 15 & 1.000 & 0.800 & 0.867 & 0.933 & 0.800 & 0.800 \\
+    clarify & 25 & 1.000 & 0.400 & 0.840 & 0.920 & 0.400 & 0.520 \\
+    comparison & 43 & 0.860 & 0.860 & 0.953 & 0.953 & 0.953 & 0.977 \\
+    compute & 44 & 0.932 & 0.500 & 0.864 & 0.636 & 0.841 & 0.636 \\
+    fiscal & 13 & 0.692 & 0.000 & 0.923 & 0.846 & 0.846 & 0.692 \\
+    health & 6 & 0.667 & 0.000 & 1.000 & 1.000 & 0.833 & 1.000 \\
+    lookup & 60 & 0.983 & 0.817 & 0.983 & 1.000 & 1.000 & 1.000 \\
+    memo & 12 & 0.250 & 0.083 & 0.000 & 0.083 & 0.000 & 0.000 \\
+    summary & 15 & 1.000 & 0.733 & 1.000 & 1.000 & 1.000 & 1.000 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% claim C36
+In the earlier tool environment, which lacked the appraisal and fiscal tools, the learning-rate gain of
+Section~\ref{sec:eval-main} is in budget (0.688 to 1.000 strict), summary (0.800 to 1.000) and lookup (0.967 to
+1.000); comparison drops slightly (0.884 to 0.837) and memo goes from 0.083 to 0.000.
+
+Table~\ref{tab:app-family-gemma} gives the Gemma adapters by family on gov-sft-v1. E4B gets 7 of 13 feasible
+budget items core-correct; on the 5 infeasible ones it abstains 4 times and takes no action once, all scored wrong,
+because the gold answer states that the plan is infeasible.
+
+\begin{table}[h]
+  \centering
+  \caption{Gemma 4 LoRA + tools by family, strict, gov-sft-v1, learning rate $1\times10^{-4}$: the six families
+    recorded for both models (budget, summary, lookup, compute, abstention, memo) of the ten in gov-sft-v1.}
+  \label{tab:app-family-gemma}
+  \begin{tabular}{lll}
+    \toprule
+    Family & E4B & 12B \\
+    \midrule
+    budget & 0.00 & 0.56 \\
+    summary & 0.50 & 0.31 \\
+    lookup & 0.98 & 0.90 \\
+    compute & 0.92 & 0.82 \\
+    abstention & 0.95 & 0.86 \\
+    memo & 0.00 & 0.00 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% claim C43
+Table~\ref{tab:app-family-e4b-lr} gives E4B by family at both learning rates on the same 300 gov-sft-v1 items.
+The gain of Section~\ref{sec:eval-main} is in budget (0.000 to 0.389), summary (0.500 to 0.812), abstention (0.955
+to 1.000), clarify (0.966 to 1.000), compute (0.922 to 0.941) and memo (0.000 to 0.077); the other four families do
+not move. The $2\times10^{-4}$ adapter answers 218 items, abstains on 52 and asks for clarification on 30, against
+213, 51 and 33.
+
+\begin{table}[h]
+  \centering
+  \caption{Gemma 4 E4B LoRA + tools by family at learning rates $1\times10^{-4}$ and $2\times10^{-4}$, strict,
+    300 gov-sft-v1 items; all ten gov-sft-v1 families. The two runs also differ in code commit.}
+  \label{tab:app-family-e4b-lr}
+  \begin{tabular}{lrll}
+    \toprule
+    Family & $n$ & $1\times10^{-4}$ & $2\times10^{-4}$ \\
+    \midrule
+    abstention & 44 & 0.955 & 1.000 \\
+    budget & 18 & 0.000 & 0.389 \\
+    change & 15 & 0.933 & 0.933 \\
+    clarify & 29 & 0.966 & 1.000 \\
+    comparison & 46 & 0.804 & 0.804 \\
+    compute & 51 & 0.922 & 0.941 \\
+    health & 6 & 0.833 & 0.833 \\
+    lookup & 62 & 0.984 & 0.984 \\
+    memo & 13 & 0.000 & 0.077 \\
+    summary & 16 & 0.500 & 0.812 \\
+    \midrule
+    all, strict & 300 & 0.807 & 0.863 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% claim C37
+\subsection{Qwen3.5-4B recipe sweep}
+
+Eight LoRA runs on Qwen3.5-4B at a 2M-token budget each, every one scored on the same 48 dev items (4 per family)
+and ranked by the pre-registered key, macro dev loss after training (\path{bella/sweep_job.py},
+\path{bella/jobs/sweep-qwen35-gov.toml}). The baseline is the 9B recipe (rank 16, learning rate
+$1\times10^{-4}$). Table~\ref{tab:app-sweep} gives the results. The configuration at twice the learning rate ranks
+first, at 0.1023 against the baseline's 0.1281. That headline learning rate is the sweep's dev-loss winner, whose
+48-item citation precision was the lowest of the eight; on the 300 held-out items the 9B at that rate has citation
+faithfulness 0.986 (\S\ref{sec:model}). Dev loss is a weak ranking key here, since dev items share countries,
+years, phrasings and series with training (\S\ref{sec:limitations}). The accuracy spread across configurations (0.417 to 0.500) lies
+inside the 95\% interval of any one run (baseline 0.354 to 0.646), so on 48 items the scripted metrics do not
+separate the configurations, and the winner has the lowest citation precision (0.833). The sweep is weak evidence:
+it selected the learning rate tested on the 9B in Section~\ref{sec:eval-main}, where the gain is small but its
+interval excludes zero.
+
+\begin{table}[h]
+  \centering
+  \caption{Qwen3.5-4B LoRA sweep on 48 dev items, ordered by macro dev loss (lower first); $\times$2 doubles that family's weight.}
+  \label{tab:app-sweep}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{llllll}
+    \toprule
+    Config & Change & Dev loss & Acc. & Cit. cov. & Cit. prec. \\
+    \midrule
+    lr-double & lr $2\times10^{-4}$ & 0.1023 & 0.458 & 0.597 & 0.833 \\
+    rank-32 & $r$ 32, $\alpha$ 64 & 0.1066 & 0.500 & 0.681 & 1.000 \\
+    appraisal-x2 & appraisal $\times$2 & 0.1190 & 0.458 & 0.587 & 0.875 \\
+    memo-x2 & memo $\times$2 & 0.1245 & 0.458 & 0.660 & 0.963 \\
+    fiscal-x2 & fiscal $\times$2 & 0.1246 & 0.438 & 0.569 & 0.979 \\
+    baseline & 9B recipe & 0.1281 & 0.500 & 0.628 & 0.979 \\
+    rank-8 & $r$ 8, $\alpha$ 16 & 0.1579 & 0.479 & 0.562 & 0.917 \\
+    lr-half & lr $5\times10^{-5}$ & 0.1679 & 0.417 & 0.479 & 1.000 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% claim C38
+\subsection{A GRPO variant with a cross-prompt baseline on Gemma 4 E4B}
+
+GRPO started from the E4B SFT adapter at step 312 and ran 51 steps with 4 rollouts per step, each on an independently
+drawn prompt, so advantages are standardised across prompts rather than within one (\path{training/clara_train/sample.py}), 311~s per step at a peak of 27.8~GB of GPU memory (\path{training/clara_train/grpo.py},
+\path{bella/jobs/grpo-gemma-4-e4b-gov.toml}). Mean reward by third of the run rose from 0.652 to 0.662 to 0.711,
+a least-squares slope of 0.0014 per step that is noisy at 4 rollouts per step; 3 steps had zero reward spread within
+the group and so no gradient, and 36 of 204 rollouts were dropped as too long.
+
+On the same 300 gov-sft-v1 items as the SFT adapter, the GRPO policy scores strict 0.800 [0.757, 0.843] against
+0.807 [0.763, 0.850], a paired difference of $-0.007$ [$-0.030$, $+0.013$] (Table~\ref{tab:app-grpo}). Accuracy
+did not change. The policy answers more often (232 against 213 items) and abstains or asks for clarification less,
+which trades clarify and abstention items for summary items; budget and memo stay at 0.000. What was tested is 51
+steps of 4 rollouts with a baseline that mixes prompts; longer runs and GRPO with several rollouts of one prompt
+were not run.
+
+\begin{table}[h]
+  \centering
+  \caption{E4B SFT adapter against the GRPO policy, LoRA + tools, 300 gov-sft-v1 items.}
+  \label{tab:app-grpo}
+  \begin{tabular}{lll}
+    \toprule
+    & SFT & GRPO \\
+    \midrule
+    strict & 0.807 [0.763, 0.850] & 0.800 [0.757, 0.843] \\
+    core & 0.853 & 0.857 \\
+    format & 0.980 & 0.993 \\
+    \midrule
+    outcome: answer & 213 & 232 \\
+    outcome: abstain & 51 & 43 \\
+    outcome: clarify & 33 & 25 \\
+    outcome: no action & 3 & 0 \\
+    \midrule
+    summary ($n = 16$) & 0.500 & 0.812 \\
+    clarify ($n = 29$) & 0.966 & 0.862 \\
+    abstention ($n = 44$) & 0.955 & 0.886 \\
+    compute ($n = 51$) & 0.922 & 0.902 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% claim C32
+\subsection{Scope of the governance set}
+
+The builder's scope (\path{training/sources/manifest.json} and \path{training/sources/vdem_manifest.json}) is the
+same for both data versions. Countries, by ISO 3166-1 alpha-3 code (33): ATG, ARG, BHS, BRB, BLZ, BOL, BRA, CHL,
+COL, CRI, CUB, DMA, DOM, ECU, SLV, GRD, GTM, GUY, HTI, HND, JAM, MEX, NIC, PAN, PRY, PER, KNA, LCA, VCT, SUR, TTO,
+URY and VEN; ATG, DOM, LCA and VCT are the held-out countries of test-country. World Bank series (15):
+\texttt{NY.GDP.PCAP.CD}, \texttt{SP.POP.TOTL}, \texttt{SP.DYN.LE00.IN}, \texttt{SL.UEM.TOTL.ZS},
+\texttt{FP.CPI.TOTL.ZG}, \texttt{SE.XPD.TOTL.GD.ZS}, \texttt{SI.POV.GINI}, \texttt{GC.XPN.TOTL.GD.ZS},
+\texttt{GC.DOD.TOTL.GD.ZS}, and the six Worldwide Governance Indicators \texttt{GOV\_WGI\_GE.EST},
+\texttt{GOV\_WGI\_CC.EST}, \texttt{GOV\_WGI\_RL.EST}, \texttt{GOV\_WGI\_VA.EST}, \texttt{GOV\_WGI\_PV.EST} and
+\texttt{GOV\_WGI\_RQ.EST}. V-Dem v16 indices (7): \texttt{v2x\_polyarchy}, \texttt{v2x\_libdem},
+\texttt{v2x\_partipdem}, \texttt{v2x\_delibdem}, \texttt{v2x\_egaldem}, \texttt{v2x\_rule} and \texttt{v2x\_corr}.
+Years run from 2000 to 2023, of which 2022 and 2023 are held out for test-year.

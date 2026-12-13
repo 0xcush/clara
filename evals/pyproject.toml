@@ -1,0 +1,38 @@
+[project]
+name = "clara-evals"
+version = "0.1.0"
+description = "Cited-accuracy benchmark and scoring harness built from open-licensed LatAm statistics"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "clara-receipts",
+    "pypdf>=7.1.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "clara-train",
+]
+
+[tool.uv.sources]
+# The snapshot tree is the receipts tree; import it rather than keep a second implementation.
+clara-receipts = { path = "../receipts", editable = true }
+# The agent harness runs training's tools and reward unchanged; training depends on this package, so it is a dev
+# dependency only (the bench itself never imports it).
+clara-train = { path = "../training", editable = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["clara_evals", "agent", "attest", "tables"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider --import-mode=importlib"
+
+# highspy comes through clara-core, whose tool.uv.sources builds it from the sdist on aarch64; build variables are a
+# project setting, so each project that resolves highspy repeats them. Why: core/README.md, "HiGHS on aarch64".
+[tool.uv.extra-build-variables]
+highspy = { CFLAGS = "-ffp-contract=off", CXXFLAGS = "-ffp-contract=off" }

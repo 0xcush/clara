@@ -1,0 +1,183 @@
+{
+ "generator": "training/clara_train/registry.py",
+ "matches": {
+  "GOV_WGI_CC.EST": {
+   "citation_prefix": "wb-cc-est",
+   "good_direction": "up",
+   "id": "cc_est",
+   "label": "Control de la corrupción",
+   "label_en": "Control of corruption",
+   "label_pt": "Controle da corrupção",
+   "matched_by": "wb_code",
+   "source": "World Bank: Worldwide Governance Indicators",
+   "unit": "z-score",
+   "wb_code": "CC.EST"
+  },
+  "GOV_WGI_GE.EST": {
+   "citation_prefix": "wb-ge-est",
+   "good_direction": "up",
+   "id": "ge_est",
+   "label": "Efectividad de gobierno",
+   "label_en": "Government effectiveness",
+   "label_pt": "Eficácia governamental",
+   "matched_by": "wb_code",
+   "source": "World Bank: Worldwide Governance Indicators",
+   "unit": "z-score",
+   "wb_code": "GE.EST"
+  },
+  "GOV_WGI_PV.EST": {
+   "citation_prefix": "wb-pv-est",
+   "good_direction": "up",
+   "id": "pv_est",
+   "label": "Estabilidad política",
+   "label_en": "Political stability",
+   "label_pt": "Estabilidade política",
+   "matched_by": "wb_code",
+   "source": "World Bank: Worldwide Governance Indicators",
+   "unit": "z-score",
+   "wb_code": "PV.EST"
+  },
+  "GOV_WGI_RL.EST": {
+   "citation_prefix": "wb-rl-est",
+   "good_direction": "up",
+   "id": "rl_est",
+   "label": "Estado de derecho",
+   "label_en": "Rule of law",
+   "label_pt": "Estado de direito",
+   "matched_by": "wb_code",
+   "source": "World Bank: Worldwide Governance Indicators",
+   "unit": "z-score",
+   "wb_code": "RL.EST"
+  },
+  "GOV_WGI_RQ.EST": {
+   "citation_prefix": "wb-rq-est",
+   "good_direction": "up",
+   "id": "rq_est",
+   "label": "Calidad regulatoria",
+   "label_en": "Regulatory quality",
+   "label_pt": "Qualidade regulatória",
+   "matched_by": "wb_code",
+   "source": "World Bank: Worldwide Governance Indicators",
+   "unit": "z-score",
+   "wb_code": "RQ.EST"
+  },
+  "GOV_WGI_VA.EST": {
+   "citation_prefix": "wb-va-est",
+   "good_direction": "up",
+   "id": "va_est",
+   "label": "Voz y rendición de cuentas",
+   "label_en": "Voice and accountability",
+   "label_pt": "Voz e responsabilização",
+   "matched_by": "wb_code",
+   "source": "World Bank: Worldwide Governance Indicators",
+   "unit": "z-score",
+   "wb_code": "VA.EST"
+  },
+  "NY.GDP.PCAP.CD": {
+   "citation_prefix": "wb-ny-gdp-pcap-cd",
+   "good_direction": "up",
+   "id": "ny_gdp_pcap_cd",
+   "label": "PIB per cápita",
+   "label_en": "GDP per capita",
+   "label_pt": "PIB per capita",
+   "matched_by": "wb_code",
+   "source": "World Bank Open Data",
+   "unit": "USD",
+   "wb_code": "NY.GDP.PCAP.CD"
+  },
+  "SE.XPD.TOTL.GD.ZS": {
+   "citation_prefix": "wb-se-xpd-totl-gd-zs",
+   "good_direction": "up",
+   "id": "se_xpd_totl_gd_zs",
+   "label": "Gasto en educación (% PIB)",
+   "label_en": "Education spending (% GDP)",
+   "label_pt": "Gasto em educação (% PIB)",
+   "matched_by": "wb_code",
+   "source": "World Bank Open Data",
+   "unit": "%",
+   "wb_code": "SE.XPD.TOTL.GD.ZS"
+  },
+  "SI.POV.GINI": {
+   "citation_prefix": "wb-si-pov-gini",
+   "good_direction": "down",
+   "id": "si_pov_gini",
+   "label": "Coeficiente de Gini",
+   "label_en": "Gini coefficient",
+   "label_pt": "Coeficiente de Gini",
+   "matched_by": "citation_prefix",
+   "source": "World Bank Open Data",
+   "unit": "índice"
+  },
+  "SL.UEM.TOTL.ZS": {
+   "citation_prefix": "wb-sl-uem-totl-zs",
+   "good_direction": "down",
+   "id": "sl_uem_totl_zs",
+   "label": "Desempleo total",
+   "label_en": "Total unemployment",
+   "label_pt": "Desemprego total",
+   "matched_by": "citation_prefix",
+   "source": "World Bank Open Data",
+   "unit": "%"
+  },
+  "SP.DYN.LE00.IN": {
+   "citation_prefix": "wb-sp-dyn-le00-in",
+   "good_direction": "up",
+   "id": "sp_dyn_le00_in",
+   "label": "Esperanza de vida al nacer",
+   "label_en": "Life expectancy at birth",
+   "label_pt": "Expectativa de vida ao nascer",
+   "matched_by": "wb_code",
+   "source": "World Bank Open Data",
+   "unit": "años",
+   "wb_code": "SP.DYN.LE00.IN"
+  },
+  "v2x_corr": {
+   "citation_prefix": "owid-corruption-vdem",
+   "good_direction": "down",
+   "id": "owid_corruption_vdem",
+   "label": "Índice de corrupción política (V-Dem)",
+   "label_en": "Political corruption index (V-Dem)",
+   "label_pt": "Índice de corrupção política (V-Dem)",
+   "matched_by": "vdem",
+   "source": "Our World in Data · V-Dem",
+   "unit": "0–1"
+  },
+  "v2x_libdem": {
+   "citation_prefix": "vdem-liberal-democracy",
+   "good_direction": "up",
+   "id": "vdem_liberal_democracy",
+   "label": "Democracia liberal (índice, V-Dem)",
+   "label_en": "Liberal democracy (index, V-Dem)",
+   "label_pt": "Democracia liberal (índice, V-Dem)",
+   "matched_by": "vdem",
+   "source": "V-Dem · Varieties of Democracy",
+   "unit": "0–1"
+  },
+  "v2x_polyarchy": {
+   "citation_prefix": "vdem-electoral-democracy",
+   "good_direction": "up",
+   "id": "vdem_electoral_democracy",
+   "label": "Democracia electoral (índice de poliarquía, V-Dem)",
+   "label_en": "Electoral democracy (polyarchy index, V-Dem)",
+   "label_pt": "Democracia eleitoral (índice de poliarquia, V-Dem)",
+   "matched_by": "vdem",
+   "source": "V-Dem · Varieties of Democracy",
+   "unit": "0–1"
+  },
+  "v2x_rule": {
+   "citation_prefix": "vdem-rule-of-law",
+   "good_direction": "up",
+   "id": "vdem_rule_of_law",
+   "label": "Estado de derecho (índice, V-Dem)",
+   "label_en": "Rule of law (index, V-Dem)",
+   "label_pt": "Estado de direito (índice, V-Dem)",
+   "matched_by": "vdem",
+   "source": "V-Dem · Varieties of Democracy",
+   "unit": "0–1"
+  }
+ },
+ "registry_generated_at": "2026-10-16",
+ "registry_metrics": 1264,
+ "registry_sha256": "2624575db70968bec37966545ae5d22079305406d69424f86c2ec923fe82a837",
+ "source": "futuros public/data/metrics/registry.json"
+}

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://futuros.xyz/clara/receipts/schemas/snapshot-v0.schema.json",
+  "title": "Clara source snapshot manifest v0",
+  "description": "Documents, their chunks as Merkle leaves in chunk id order, and the RFC 9162 tree head. snapshot_id is SHA-256 of the JCS manifest without snapshot_id.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "documents", "leaves", "root", "tree_size", "snapshot_id"],
+  "properties": {
+    "schema_version": {"const": "clara.receipts.snapshot/0"},
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "kind", "sha256", "chunks"],
+        "properties": {
+          "path": {"type": "string", "minLength": 1},
+          "kind": {"enum": ["text", "json"]},
+          "sha256": {"$ref": "#/$defs/sha256", "description": "SHA-256 of the raw document bytes"},
+          "chunks": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "leaves": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["chunk_id", "chunk_sha256", "leaf_hash", "chars"],
+        "properties": {
+          "chunk_id": {"type": "string", "minLength": 1},
+          "chunk_sha256": {"$ref": "#/$defs/sha256"},
+          "leaf_hash": {"$ref": "#/$defs/sha256"},
+          "chars": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "root": {"$ref": "#/$defs/sha256"},
+    "tree_size": {"type": "integer", "minimum": 0},
+    "snapshot_id": {"$ref": "#/$defs/sha256"}
+  },
+  "$defs": {"sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64}}
+}

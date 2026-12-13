@@ -1,0 +1,360 @@
+diff --git a/prover/build.sh b/prover/build.sh
+index fa5d3c52..d88746bc 100755
+--- a/prover/build.sh
++++ b/prover/build.sh
+@@ -614,7 +614,7 @@ tools() {
+   file_of device-compiler "$middle/cicc" || return 1
+   file_of device-assembler "$(PATH=$looks command -v ptxas)"
+ }
+-nvcc_base=(nvcc -O3 -std=c++17 -arch=sm_90a --extended-lambda --default-stream per-thread -I. -Xcompiler -fno-ipa-modref -DCCCL_DISABLE_NVTX -DDIGEST_WORDS=$dw)
++nvcc_base=(nvcc -O3 -std=c++17 -arch=sm_80 --extended-lambda --default-stream per-thread -I. -Xcompiler -fno-ipa-modref -DCCCL_DISABLE_NVTX -DDIGEST_WORDS=$dw -Xlinker --disable-new-dtags -Xlinker -rpath -Xlinker '$ORIGIN/lib')
+ # -fno-ipa-modref, for the host compiler here and in the g++ lines below, works around a bug in g++
+ # 13.3.0, which can silently delete the stores that fill an object passed by reference
+ # (verifier/tests/compiler_pass_control.sh reproduces it). cuBLASLt is for
+diff --git a/prover/common/blas.h b/prover/common/blas.h
+index e78d68d9..ae44a647 100644
+--- a/prover/common/blas.h
++++ b/prover/common/blas.h
+@@ -120,12 +120,43 @@ struct Borrowed {
+ // and allow for `times` and `add`. lda, ldb and ldc must fit in an int. A, B and C are GPU memory.
+ // cuBLAS supports these types only if the addresses A and B, lda and ldb are multiples of 4, and
+ // its integer tensor-core kernels accept only the TN form, with m and k divisible by 4.
++// sm_80 port (Clara): cuBLAS 13 refuses some int8 TN shapes on the A100 (CUBLAS_STATUS_NOT_SUPPORTED at n = 64,
++// k = 16 in a probe; n <= 16 passed). This kernel computes the same int32 sums exactly, one entry per thread, for
++// the shapes cuBLAS refuses: C[j*ldc + i] (+)= times * sum_c A[i*lda + c] * B[j*ldb + c], batch b at strides sa,
++// sb, sc. The callers' no-overflow bounds are cuBLAS's, so both give the same integers.
++__global__ void k_gemm_tn_exact(int m, int n, int k, const int8_t *A, size_t lda, long long sa, const int8_t *B,
++                                size_t ldb, long long sb, int *C, size_t ldc, long long sc, int add, int times) {
++  const int8_t *Ab = A + (size_t)blockIdx.y * sa, *Bb = B + (size_t)blockIdx.y * sb;
++  int *Cb = C + (size_t)blockIdx.y * sc;
++  for (size_t x = blockIdx.x * (size_t)blockDim.x + threadIdx.x; x < (size_t)m * n; x += (size_t)gridDim.x * blockDim.x) {
++    const int i = (int)(x % m), j = (int)(x / m);
++    const int8_t *a = Ab + (size_t)i * lda, *b = Bb + (size_t)j * ldb;
++    int s = 0;
++    for (int c = 0; c < k; c++) s += (int)a[c] * (int)b[c];
++    int *o = Cb + (size_t)j * ldc + i;
++    *o = add ? *o + times * s : times * s;
++  }
++}
++static inline void gemm_tn_exact(cudaStream_t st, int m, int n, int k, const int8_t *A, size_t lda, long long sa,
++                                 const int8_t *B, size_t ldb, long long sb, int *C, size_t ldc, long long sc, int batch,
++                                 bool add, int times = 1) {
++  size_t blocks = ((size_t)m * n + 255) / 256;
++  if (blocks > 65535) blocks = 65535;
++  k_gemm_tn_exact<<<dim3((unsigned)blocks, (unsigned)batch), 256, 0, st>>>(m, n, k, A, lda, sa, B, ldb, sb, C, ldc, sc,
++                                                                          add ? 1 : 0, times);
++}
+ static inline void gemm_tn(cublasHandle_t handle, int m, int n, int k, const int8_t *A, size_t lda, const int8_t *B,
+                            size_t ldb, int *C, size_t ldc, bool add, int times = 1) {
+   const int beta = add ? 1 : 0;
+   const cublasStatus_t status =
+       cublasGemmEx(handle, CUBLAS_OP_T, CUBLAS_OP_N, m, n, k, &times, A, CUDA_R_8I, (int)lda, B, CUDA_R_8I, (int)ldb,
+                    &beta, C, CUDA_R_32I, (int)ldc, CUBLAS_COMPUTE_32I, CUBLAS_GEMM_DEFAULT);
++  if (status == CUBLAS_STATUS_NOT_SUPPORTED) {
++    cudaStream_t st = nullptr;
++    cublasGetStream(handle, &st);
++    gemm_tn_exact(st, m, n, k, A, lda, 0, B, ldb, 0, C, ldc, 0, 1, add, times);
++    return;
++  }
+   if (status != CUBLAS_STATUS_SUCCESS) {
+     // n is not printed: in the routed experts' product (grouped_blocks() in
+     // prover/weights_blocks/experts.cuh) it depends on the number of tokens routed to an expert,
+diff --git a/prover/common/common.h b/prover/common/common.h
+index fe7d3591..45669e07 100644
+--- a/prover/common/common.h
++++ b/prover/common/common.h
+@@ -127,8 +127,14 @@ __host__ __device__ static inline Ext ext_base(u64 v) {
+ // CK_ATTRIBUTE is used, and print that file and line. Elsewhere in `cp_prove` and `cp_commit` only
+ // its counterpart ENGINE_CK_ATTRIBUTE (prover/engine/device.cuh) names cudaFuncSetAttribute(); a
+ // test outside this repository checks this, but not in verifier/src/cp_verify.cpp, part of both.
++// sm80 port: names the bytes asked for when the driver refuses them (an A100 block takes at most 163 KB).
++template <class K> static inline cudaError_t sm80_set_attribute(const char *file, int line, K k, cudaFuncAttribute a, int v) {
++  const cudaError_t e = cudaFuncSetAttribute(k, a, v);
++  if (e != cudaSuccess) printf("sm80 port: cudaFuncSetAttribute(attribute %d, %d) refused at %s:%d\n", (int)a, v, file, line), fflush(stdout);
++  return e;
++}
+ #define CK_ATTRIBUTE(...)                                                                                              \
+   do {                                                                                                                 \
+     CK(cudaGetLastError());                                                                                            \
+-    CK(cudaFuncSetAttribute(__VA_ARGS__));                                                                             \
++    CK(sm80_set_attribute(__FILE__, __LINE__, __VA_ARGS__));                                                           \
+   } while (0)
+diff --git a/prover/engine/device.cuh b/prover/engine/device.cuh
+index e4d26ee3..c96d1049 100644
+--- a/prover/engine/device.cuh
++++ b/prover/engine/device.cuh
+@@ -37,10 +37,16 @@
+ // cudaFuncSetAttribute(), after a check of the calling thread's CUDA status. On CUDA 13.0, the only
+ // version tried, a successful call resets that status, which would hide an earlier rejected launch
+ // (prover/docs/cuda-status.md, "A call that resets the status"). This directory has no other call.
++// sm80 port: names the bytes asked for when the driver refuses them (an A100 block takes at most 163 KB).
++template <class K> static inline cudaError_t sm80_engine_set_attribute(const char *file, int line, K k, cudaFuncAttribute a, int v) {
++  const cudaError_t e = cudaFuncSetAttribute(k, a, v);
++  if (e != cudaSuccess) std::fprintf(stderr, "sm80 port: cudaFuncSetAttribute(attribute %d, %d) refused at %s:%d\n", (int)a, v, file, line);
++  return e;
++}
+ #define ENGINE_CK_ATTRIBUTE(...) \
+   do { \
+     ENGINE_CK(cudaGetLastError()); \
+-    ENGINE_CK(cudaFuncSetAttribute(__VA_ARGS__)); \
++    ENGINE_CK(sm80_engine_set_attribute(__FILE__, __LINE__, __VA_ARGS__)); \
+   } while (0)
+ 
+ namespace blk {
+diff --git a/prover/engine/lkp_pieces.cuh b/prover/engine/lkp_pieces.cuh
+index 45e6622e..b79c0a6b 100644
+--- a/prover/engine/lkp_pieces.cuh
++++ b/prover/engine/lkp_pieces.cuh
+@@ -950,7 +950,12 @@ private:
+         blas::blas(nullptr, blas_work_.get(), blas_work_.size()), CUBLAS_OP_T, CUBLAS_OP_N, (int)LKPP_ROWS, (int)LKPP_ROWS, (int)chunk, &one, digitsA_.get(), CUDA_R_8I,
+         (int)digit_columns_, (long long)chunk, digitsB_.get(), CUDA_R_8I, (int)digit_columns_, (long long)chunk, &zero, digit_sums_.get(), CUDA_R_32I, (int)LKPP_ROWS,
+         (long long)(LKPP_ROWS * LKPP_ROWS), chunks, CUBLAS_COMPUTE_32I, CUBLAS_GEMM_DEFAULT);
+-    BLK_REQUIRE(status == CUBLAS_STATUS_SUCCESS, "look-up in pieces: cuBLAS's batched product of byte matrices failed");
++    if (status == CUBLAS_STATUS_NOT_SUPPORTED) // sm_80 port: blas::k_gemm_tn_exact, same sums
++      blas::gemm_tn_exact(cudaStreamPerThread, (int)LKPP_ROWS, (int)LKPP_ROWS, (int)chunk, digitsA_.get(), digit_columns_,
++                          (long long)chunk, digitsB_.get(), digit_columns_, (long long)chunk, digit_sums_.get(), LKPP_ROWS,
++                          (long long)(LKPP_ROWS * LKPP_ROWS), chunks, false);
++    else
++      BLK_REQUIRE(status == CUBLAS_STATUS_SUCCESS, "look-up in pieces: cuBLAS's batched product of byte matrices failed");
+     digit_products++;
+     lkpp_k_join<<<chunks, 64>>>(digit_sums_.get(), high_.get() + (first >> LKPP_CHUNK_BITS), part_.get());
+     lkpp_k_matrix_added<<<1, 64>>>(part_.get(), (unsigned)chunks, 64, factor, matrix_.get());
+diff --git a/prover/hiding/forest_fused.cuh b/prover/hiding/forest_fused.cuh
+index a84321de..cb7465f0 100644
+--- a/prover/hiding/forest_fused.cuh
++++ b/prover/hiding/forest_fused.cuh
+@@ -327,7 +327,10 @@ struct StoredJob {
+ };
+ // The bytes of one tile's entries, weights and digits.
+ constexpr int RAW = 16 * COLS * 24, WEIGHTS = COLS * 40, DIGITS = 384 * LD;
+-constexpr size_t STORED_BYTES = 2 * (size_t)(RAW + WEIGHTS + DIGITS);
++// sm80 port: one buffer of digits, not two (2 x 109,568 = 219,136 bytes exceed an A100 block's 163 KB; this is 163,840).
++// The block makes tile t + 1's digits after every warp has multiplied tile t, so making and multiplying no longer overlap;
++// the entries and weights stay double-buffered and prefetched two tiles ahead. Same sums, in the same order per tile.
++constexpr size_t STORED_BYTES = 2 * (size_t)(RAW + WEIGHTS) + DIGITS;
+ __device__ __forceinline__ K3 entry_at(const unsigned char *p) {
+   const u64 *q = reinterpret_cast<const u64 *>(p);
+   return K3{q[0], q[1], q[2]};
+@@ -377,7 +380,7 @@ __global__ void __launch_bounds__(THREADS, 1) k_stored(const StoredJob J, int pi
+   auto make = [&](int t) {
+     if (t >= tiles) return;
+     const unsigned char *from = raw + (t & 1) * RAW + warp * (COLS * 24) + lane * 24, *w = weights + (t & 1) * WEIGHTS + lane * 40;
+-    i8 *A = digits + (t & 1) * DIGITS + 4 * lane, *B = A + 192 * LD;
++    i8 *A = digits + 4 * lane, *B = A + 192 * LD;
+     K3 e[4];
+ #pragma unroll
+     for (int i = 0; i < 4; i++) e[i] = FK2::mulp(weight_at(w + i * 32 * 40), entry_at(from + i * 32 * 24));
+@@ -396,7 +399,7 @@ __global__ void __launch_bounds__(THREADS, 1) k_stored(const StoredJob J, int pi
+         for (int e = 0; e < 4; e++) sum[m][n][e] = 0;
+   };
+   auto product = [&](int t) {
+-    const i8 *mine_a = digits + (t & 1) * DIGITS + wm * 48 * LD, *mine_b = digits + (t & 1) * DIGITS + (192 + wn * 96) * LD;
++    const i8 *mine_a = digits + wm * 48 * LD, *mine_b = digits + (192 + wn * 96) * LD;
+ #pragma unroll
+     for (int s = 0; s < COLS / 32; s++) multiply_step<12>(sum, mine_a + 32 * s, mine_b + 32 * s, lane);
+   };
+@@ -473,19 +476,14 @@ __global__ void __launch_bounds__(THREADS, 1) k_stored(const StoredJob J, int pi
+   __syncthreads();
+   for (int t = 0; t < tiles; t++) {
+     fetch(t + 2); // overwrites tile t's entries, whose digits were made before the last barrier
+-    __pipeline_wait_prior(1);
+-    __syncthreads(); // tile t + 1's entries have arrived, for every thread
+-    if (warp < 4) {
+-      product(t);
+-      make(t + 1);
+-    } else {
+-      make(t + 1);
+-      product(t);
+-    }
++    product(t);   // reads tile t's digits, the one buffer's contents
+     if ((t & ((1 << ltiles) - 1)) == (1 << ltiles) - 1) {
+       join(t);
+       clear();
+     }
++    __pipeline_wait_prior(1);
++    __syncthreads(); // tile t + 1's entries have arrived, and no warp still reads tile t's digits
++    make(t + 1);
+     __syncthreads();
+   }
+   if ((lane & 3) == 0) out[(size_t)blockIdx.x * 64 + (2 * wm + (lane >> 4)) * 8 + 4 * wn + ((lane >> 2) & 3)] = total;
+diff --git a/prover/hiding/forest_fused_second.cuh b/prover/hiding/forest_fused_second.cuh
+index 3668a933..25bd1afb 100644
+--- a/prover/hiding/forest_fused_second.cuh
++++ b/prover/hiding/forest_fused_second.cuh
+@@ -271,6 +271,7 @@ __global__ void __launch_bounds__(128)
+ }
+ inline void second_range(const fk::Tree &t, int dT, int chunk, const u32 *table, size_t c0, size_t n, int k, int *C, cudaStream_t s) {
+   static const bool once = [] { // not during a stream capture: the engine's first proof is launched directly
++    static_assert(second::BYTES <= 163 * 1024, "sm80 port: an A100 block has at most 163 KB of shared memory");
+     CK_ATTRIBUTE(k_second_range, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)second::BYTES);
+     return true;
+   }();
+diff --git a/prover/hiding/forest_keys.cuh b/prover/hiding/forest_keys.cuh
+index 417cce43..8273a159 100644
+--- a/prover/hiding/forest_keys.cuh
++++ b/prover/hiding/forest_keys.cuh
+@@ -281,7 +281,9 @@ template <> struct Form<LimbSrc> : ByValues<Form<LimbSrc>> {
+ // and lookup_tie::k_tie() raises OWN_TEST (no proof). Same for a range table of under 2^16 rows.
+ template <> struct Form<PackedSrc> : ByValues<Form<PackedSrc>> {
+   static constexpr int THREADS = 512;
+-  static __host__ __device__ int shared(const PackedSrc &) { return POWERS_BYTES + 131072; }
++  // sm80 port: the 2^16 entries stay in GPU memory and are read through the caches. In shared memory beside a pass's
++  // tiles they ask 202,112 bytes of a block, over an A100's 163 KB. Same entries, so the same values.
++  static __host__ __device__ int shared(const PackedSrc &) { return POWERS_BYTES; }
+   const uint16_t *tab;
+   __device__ __forceinline__ void init(const PackedSrc &s, const T &alpha, void *sh) {
+     set_powers(alpha, sh);
+@@ -289,8 +291,9 @@ template <> struct Form<PackedSrc> : ByValues<Form<PackedSrc>> {
+   }
+   static constexpr int BITS = 44, NB0 = 4;
+   __device__ __forceinline__ void init_values(const PackedSrc &s, void *sh) {
+-    tab = (const uint16_t *)((u8 *)sh + POWERS_BYTES);
+-    stage((u8 *)sh + POWERS_BYTES, s.ctab, 131072);
++    (void)sh;
++    tab = s.ctab;
++    __syncthreads();  // stage() gave this barrier; init() needs it after set_powers()
+   }
+   __device__ __forceinline__ u64 value(u32 k) const { return (u64)k + ((u64)tab[k] << 28); }
+   __device__ __forceinline__ u64 bytes0(u32 k) const { return k | (u32)tab[k] << 16; }
+diff --git a/prover/hiding/gram_products.cuh b/prover/hiding/gram_products.cuh
+index 1d3039ac..dd332e61 100644
+--- a/prover/hiding/gram_products.cuh
++++ b/prover/hiding/gram_products.cuh
+@@ -175,6 +175,7 @@
+ //   https://developer.nvidia.com/blog/boosting-application-performance-with-gpu-memory-prefetching/
+ #pragma once
+ #include <cublasLt.h>
++#include "common/blas.h"
+ #include <map>
+ #include <mutex>
+ #include <tuple>
+@@ -370,6 +371,7 @@ struct Plan {
+   cublasLtMatmulDesc_t op;
+   cublasLtMatrixLayout_t a, b, c;
+   cublasLtMatmulAlgo_t algo;
++  bool exact = false; // sm_80 port: no cuBLASLt algorithm, blas::gemm_tn_exact instead
+ };
+ // The cuBLASLt handle, which set_up() creates, and the plans. Each translation unit that includes
+ // this file has its own copy. Public source: [cuBLAS].
+@@ -434,17 +436,21 @@ static inline void product(const i8 *A, const i8 *B, int *C, int m, int n, int k
+       const cublasStatus_t found =
+           cublasLtMatmulAlgoGetHeuristic(g_lib.h, p.op, p.a, p.b, p.c, p.c, pref, 1, &first, &got);
+       LT_CK(cublasLtMatmulPreferenceDestroy(pref));
+-      if (found != CUBLAS_STATUS_SUCCESS || got < 1 || first.state != CUBLAS_STATUS_SUCCESS || first.workspaceSize) {
+-        printf("cublasLt has no algorithm for signed bytes at m %d n %d k %d batch %d ld %zu\n", m, n, k, batch, ld);
+-        fflush(stdout);
+-        exit(1);
+-      }
+-      p.algo = first.algo;
++      if (found != CUBLAS_STATUS_SUCCESS || got < 1 || first.state != CUBLAS_STATUS_SUCCESS || first.workspaceSize)
++        p.exact = true;
++      else
++        p.algo = first.algo;
+       it = g_lib.plans.emplace(key, p).first;
+     }
+     pl = &it->second;
+   }
+   const int one = 1, zero = 0;
++  if (pl->exact) {
++    blas::gemm_tn_exact(st, m, n, k, A, ld, (long long)step, B, ld, (long long)step, C, (size_t)m, (long long)m * n, batch,
++                        false);
++    CK(cudaGetLastError());
++    return;
++  }
+   LT_CK(
+       cublasLtMatmul(g_lib.h, pl->op, &one, A, pl->a, B, pl->b, &zero, C, pl->c, C, pl->c, &pl->algo, nullptr, 0, st));
+   CK(cudaGetLastError());
+diff --git a/prover/hiding/tails.cuh b/prover/hiding/tails.cuh
+index 5578022b..8e9da7a7 100644
+--- a/prover/hiding/tails.cuh
++++ b/prover/hiding/tails.cuh
+@@ -360,6 +360,7 @@ __global__ void __launch_bounds__(TPB) k_tails(const ChainD *__restrict__ dsc) {
+ // same rule (all blocks on the GPU at once).
+ static inline void launch_tail(const ChainD *desc, int blocks, bool high_priority, cudaStream_t stream) {
+   static const bool once = [] {
++    static_assert(sizeof(ShT) <= 163 * 1024, "sm80 port: an A100 block has at most 163 KB of shared memory");
+     CK_ATTRIBUTE(k_tails, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)sizeof(ShT));
+     return true;
+   }();
+diff --git a/prover/prover/base.cuh b/prover/prover/base.cuh
+index 3618df79..2d35e62b 100644
+--- a/prover/prover/base.cuh
++++ b/prover/prover/base.cuh
+@@ -275,7 +275,7 @@ static inline void ws_of(int xl, const long long *xst, int T_, int d, int NI, lo
+   if (xl == 5)
+     k_ws<5, 16><<<dim3((T_ + 31) / 32, NI), dim3(32, 16)>>>(xst, T_, d, Ws);
+   else
+-    k_ws<4, 32><<<dim3((T_ + 31) / 32, NI), dim3(32, 32)>>>(xst, T_, d, Ws);
++    k_ws<4, 16><<<dim3((T_ + 31) / 32, NI), dim3(32, 16)>>>(xst, T_, d, Ws);
+ }
+ // o[q] = sum_t e[t] * fn(q, t), masked. o must point into the sub-proof's message array: what is
+ // stored is the sum plus the mask entry of the slot o + q, a random element (sc_door::claim(),
+diff --git a/prover/prover/forward.cuh b/prover/prover/forward.cuh
+index b2be65ca..3877f369 100644
+--- a/prover/prover/forward.cuh
++++ b/prover/prover/forward.cuh
+@@ -219,6 +219,10 @@ static inline void prover_gemm(cublasHandle_t h, const i8 *A, const i8 *B, int *
+   int one = 1, be = acc;
+   cublasStatus_t e = cublasGemmEx(h, CUBLAS_OP_T, CUBLAS_OP_N, T, N, K, &one, A, CUDA_R_8I, lda, B, CUDA_R_8I, K, &be,
+                                   C, CUDA_R_32I, T, CUBLAS_COMPUTE_32I, CUBLAS_GEMM_DEFAULT);
++  if (e == CUBLAS_STATUS_NOT_SUPPORTED) { // sm_80 port: see blas::k_gemm_tn_exact
++    k_gemm_naive<<<grid_blocks((size_t)T * N), 256, 0, s>>>(A, B, C, T, N, K, acc, lda);
++    return;
++  }
+   if (e != CUBLAS_STATUS_SUCCESS) {
+     printf("GPU error: the cuBLAS int8 matrix multiply failed with status %d (T %d N %d K %d); the program stops\n",
+            (int)e, T, N, K);
+diff --git a/prover/weights_blocks/experts_in_one_launch.cuh b/prover/weights_blocks/experts_in_one_launch.cuh
+index 3830b428..368d763b 100644
+--- a/prover/weights_blocks/experts_in_one_launch.cuh
++++ b/prover/weights_blocks/experts_in_one_launch.cuh
+@@ -212,7 +212,9 @@ __device__ __forceinline__ void sixteen_bytes(const uint4 qs, const uint4 qh, in
+ //   Of the leading dimension the page says that it has to be a whole number of 16-byte units for
+ //   __half (8 elements a unit) and for float (4), and names no figure for signed char or int;
+ //   here it is 16 bytes for the signed bytes and 128 bytes or more for the sums.
+-constexpr int BM = 128, BK4 = 256, SKEW = 32;
++// sm_80 port: BM 64, not 128. An A100 block has at most 163 KB of dynamic shared memory, and at BM 128 the NL 2 x NS 32
++// and NL 4 instances need up to 227 KB. TPR threads share a row's decode, each taking 4 / TPR of its nibble groups.
++constexpr int BM = 64, BK4 = 256, SKEW = 32, TPR = 256 / BM;
+ // The tile as a product of signed bytes: 2 BM rows (b0's, then b1's) by NC = NS NL columns (limb by limb). Shared
+ // memory: two buffers of weights and three of activations; the 2 BM x NC sums are laid over them at the end. Eight
+ // warps in WROWS x WCOLS, each with WR x WC fragments of 16 x 16.
+@@ -223,7 +225,7 @@ template <int NL, int NS> struct Tile4 {
+   static constexpr int SMEM = 2 * A_BYTES + 3 * B_BYTES; // more than the 2 BM x NC ints of the sums take
+   static constexpr int WCOLS = NC >= 64 ? 2 : 1, WROWS = 8 / WCOLS;
+   static constexpr int WR = 2 * BM / WROWS / 16, WC = NC / WCOLS / 16;
+-  static_assert(SMEM <= 227 * 1024, "a thread block has at most 227 KB of shared memory (compute capability 9.0)");
++  static_assert(SMEM <= 163 * 1024, "a thread block has at most 163 KB of shared memory (compute capability 8.0)");
+   static_assert(A_STRIP % 32 == 0 && B_STRIP % 32 == 0,
+                 "every strip begins a multiple of 32 bytes from the buffer's start");
+ };
+@@ -254,7 +256,7 @@ __global__ void __launch_bounds__(256, 1) k_grouped_blocks(const Args4<NL> a) {
+   if (__cvta_generic_to_shared(sm) % 32) __trap();
+   unsigned char *const Bs = sm + 2 * Tiling::A_BYTES;
+   const int tid = threadIdx.x, warp = tid >> 5, wr = warp / Tiling::WCOLS, wc = warp % Tiling::WCOLS;
+-  const int row = tid >> 1, h = tid & 1; // two threads a row: thread h takes the nibble groups c = h and c = h + 2
++  const int row = tid / TPR, h = tid % TPR; // TPR threads a row: thread h takes the nibble groups c = h + TPR z
+   const int nk = a.K / BK4, tm = blockIdx.x, e = blockIdx.y;
+   int rank0 = a.m.rbase[e];
+   const int count = indexes_below(rank0, a.m.cnt[e], a.m.T, a.m.T, INDEX_MOE_TABLE);
+@@ -267,16 +269,16 @@ __global__ void __launch_bounds__(256, 1) k_grouped_blocks(const Args4<NL> a) {
+       const u8p *p = blocks + (size_t)kt * BB;
+       hd = *(const uint4 *)p;
+ #pragma unroll
+-      for (int z = 0; z < 2; z++)
++      for (int z = 0; z < 4 / TPR; z++)
+ #pragma unroll
+-        for (int j = 0; j < 2; j++) qs[2 * z + j] = *(const uint4 *)(p + QS + 32 * (h + 2 * z) + 16 * j);
++        for (int j = 0; j < 2; j++) qs[2 * z + j] = *(const uint4 *)(p + QS + 32 * (h + TPR * z) + 16 * j);
+       if (Q5) qh[0] = *(const uint4 *)(p + 16), qh[1] = *(const uint4 *)(p + 32);
+     };
+     auto decode = [&](int buf, int kt) {
+       unsigned char *A0 = sm + buf * Tiling::A_BYTES + row * 16, *A1 = A0 + BM * 16;
+ #pragma unroll
+-      for (int z = 0; z < 2; z++) {
+-        const int c = h + 2 * z;
++      for (int z = 0; z < 4 / TPR; z++) {
++        const int c = h + TPR * z;
+         float ds[2], dm[2];
+         two_scales(hd, c, a.sc, ds, dm);
+ #pragma unroll

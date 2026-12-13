@@ -1,0 +1,17 @@
+{
+  "schema_version": "clara.core.lp.budget/1",
+  "comment": [
+    "2a = 1 with a binary: group g = {a} has cap 1 and floor 1 on spend 2a, budget 10.",
+    "The LP relaxation is feasible (a = 1/2), so no Farkas ray on it exists: without B&B the status is",
+    "infeasible_unverified. Exact B&B: root a = 1/2, branch on a; down a <= 0 gives 2a = 0 < 1 (ray on the",
+    "floor row), up a >= 1 gives 2a = 2 > 1 (ray on the cap row). Both children infeasible: 3 nodes,",
+    "infeasible_certified with proof exact_bb."
+  ],
+  "budget": "10",
+  "programs": [
+    {"id": "a", "kind": "binary", "benefit": "1", "cost": "2"}
+  ],
+  "groups": [
+    {"id": "g", "programs": ["a"], "cap": "1", "floor": "1"}
+  ]
+}

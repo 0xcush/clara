@@ -1,0 +1,189 @@
+\section{Model and tool calling}
+\label{sec:model}
+
+This section describes the models, the tool interface they are trained to use, how the principle that the
+model never produces a number is enforced in training and measured in evaluation, the training data format and
+recipe, and the decoding setup of every evaluation (\S\ref{sec:evaluation}).
+
+\paragraph{Models.}
+The headline model is Qwen3.5-9B \cite{qwen2026qwen35x9b}, fine-tuned with LoRA~\cite{hu2021lora}. Only the text
+model is loaded; the vision tower and the multi-token-prediction head of the checkpoint are skipped. The comparison
+set is Qwen3.5-4B \cite{qwen2026qwen35x4b} and the instruct checkpoints of Gemma~4 E4B and 12B
+\cite{gemma2026gemma4}. All four are Apache-2.0 and pinned by Hugging Face revision in their job files
+(\path{bella/jobs/sft-*.toml}); we cite the predecessor reports of both families~\cite{gemma2025gemma3,yang2025qwen3}.
+Table~\ref{tab:model-sizes} gives each model's total parameter count, and every statement about relative size in
+this paper refers to it; Gemma~4 E4B's name refers to its effective count of about 4B, against 7.94B in total. The training data are versions of our governance question set
+(\S\ref{sec:evaluation}): \emph{gov-sft-v1}; \emph{gov-sft-v2}, which regenerates it with the appraisal and
+fiscal families and their vertical tools; and \emph{gov-sft-v3}, which rewrites only the appraisal calls of v2 in the
+form the questions use (\S\ref{sec:eval-main}). Targets are written by our own code from World Bank and V-Dem tool results
+and synthetic budget programmes, and no model output enters a training set.
+
+\begin{table}[t]
+  \centering
+  \caption{Total parameters of the evaluated models, as counted for the memory estimate in each job file.}
+  \label{tab:model-sizes}
+  \small
+  \begin{tabular}{lll}
+    \toprule
+    Model & Parameters & Counted over \\
+    \midrule
+    Qwen3.5-9B & 8.95B & text model (vision tower not loaded) \\
+    Qwen3.5-4B & 4.21B & text model \\
+    Gemma 4 E4B & 7.94B & whole checkpoint \\
+    Gemma 4 12B & about 12B & whole checkpoint \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Tool interface.}
+The tools are typed: each has a JSON schema, and country and series arguments are enums of the snapshot's scope,
+so an out-of-scope code is a schema error rather than a call. Lookup tools (\texttt{get\_indicator},
+\texttt{compare}, \texttt{change}, \path{compare_countries}, \path{get_data_health}) read the pinned
+snapshot; \texttt{resolve\_metric} maps a free-text topic to series identifiers and returns no figures;
+\texttt{compute} does four operations exactly over looked-up cells
+(\path{training/clara_train/tools.py}): \emph{change} gives the absolute difference of one country's values in two
+years and, when the first is positive, the percentage change; \emph{growth} gives the compound annual growth rate
+between the two years, when both values are positive; \emph{ranking} orders the named countries by their value in
+one year, the latest with data unless a year is given, with tied values sharing a rank; and \emph{gap} gives the
+difference between a country's value and the best value among the named countries in one year, best being the
+maximum or the minimum according to the series' direction, in absolute terms and as a percentage of the best.
+\texttt{solve\_budget} passes a budget document to the core's certified LP/MILP solver, and gov-sft-v2 adds
+\texttt{appraise\_projects} and \texttt{fiscal\_scenarios} for the appraisal and fiscal families. Results carry
+citation identifiers: \texttt{wb:\ldots} and \texttt{vdem:\ldots} for snapshot cells and \texttt{core:} plus a
+hash for core outputs (the certificate hash for \texttt{solve\_budget}, the output hash for the appraisal and
+fiscal tools, whose certificate hash is one value per module), which answers cite by its first 16 hex digits. A final answer opens with one
+of three tags, \texttt{[answer]}, \texttt{[abstain: <reason>]} or \texttt{[clarify: <what is missing>]}, and cites
+inline. The tool set includes the interface of the Futuros web assistant (\texttt{resolve\_metric},
+\texttt{compute}, \texttt{compare\_countries}, \texttt{get\_data\_health}) so that the adapter can serve behind it.
+
+% claim C12
+\paragraph{Numerals come from tools.}
+The principle is enforced on the training side and measured on the evaluation side. At build time, gates in
+\path{training/clara_train/gates.py} refuse any target in which a number of the final answer does not equal, after
+its own rounding, a number in that item's tool results or question (\texttt{ungrounded\_number}), a figure lacks a
+citation in its sentence to a record that holds it (\texttt{uncited\_figure}), or a cited identifier was not
+returned by a tool call in the item (\texttt{unknown\_citation}). Every training target passes all three, so the
+model is trained only on answers whose figures are copied. At evaluation time \path{evals/agent/trust.py} measures
+citation faithfulness on each system's transcript: the share of cited numbers that equal the record they cite.
+It takes the cited numbers of every final response, whatever its tag, so its denominators are not the receipted
+answer-tagged counts of \S\ref{sec:receipts}. On the 300 gov-sft-v2 items it is 0.986 for the Qwen3.5-9B adapter
+(1,731 of 1,756 cited numbers; 8 of the 299 final responses hold an unfaithful one), 0.987 for Qwen3.5-4B (1,642 of 1,664; 4 of 299) and 0.815 for the Gemma~4 E4B
+gov-sft-v2 adapter (1,149 of 1,410; 22 of 300). The 9B base model with nine examples reaches 0.929 (1,598 of
+1,721; 37 of 276). Claude Opus is at 0.969 zero-shot and 0.972 with nine examples (22 of 292 and 19 of 298
+answers affected), Grok at 0.993 and 0.996 (9 of 295 and 6 of 297). The measure covers cited numbers only; a
+number written without a citation is not counted here (\S\ref{sec:limitations}).
+
+% claim C11
+\paragraph{Format.}
+An answer is well formatted when every line before the final answer is a tool call that parses and validates
+against the tool schemas and the final answer opens with a known tag (\path{training/clara_train/reward.py},
+\path{evals/agent/scoring.py}). On the 300 held-out items the gov-sft-v1 adapters reach 0.98 (E4B) and 0.93 (12B),
+and the E4B policy after GRPO 0.993. The Qwen3.5-9B adapter at learning rate $1\times10^{-4}$ reaches 0.970
+(\texttt{eval-qwen3-5-9b-gov}); at $2\times10^{-4}$ it reaches 0.980 under the earlier tool declaration, which lacked
+the vertical tools (\texttt{eval-qwen3-5-9b-gov-lr2}), and 0.940 with every tool declared
+(\texttt{eval-qwen3-5-9b-gov-lr2v}), the run of the headline numbers. With every tool declared, Qwen3.5-4B reaches
+0.980 and the E4B gov-sft-v2 adapter 0.900. Base-model format rates were not recorded, so these numbers show that the
+adapters emit valid calls and leave open how much of that the fine-tune adds.
+
+\paragraph{Data format and loss spans.}
+Each item is a neutral trajectory (system prompt, user question, assistant tool calls, tool results, final
+answer) rendered in the target model's own chat template with thinking turned off
+(\path{training/clara_train/gemma4.py}, \path{qwen35.py}). For Qwen3.5 a call is written as
+\texttt{<tool\_call><function=\ldots><parameter=\ldots>} and a result as a \texttt{tool} message inside
+\texttt{<tool\_response>}; for Gemma~4 the template's native call and response markers are used. Proof material
+(chunk spans, leaf hashes, repeated certificate hashes) is removed from the model's view of a result; every cited
+identifier and value stays. With thinking off, the prompt at inference equals the training text up to each
+assistant turn for Qwen3.5 and E4B; the 12B template adds an empty thought channel after a user turn at
+inference, a one-marker mismatch the training set accepts. Each rendered row carries character spans of the
+assistant output: a run of tool calls with the token that hands control to the tool, or the final answer with the
+end-of-turn token. The loss is computed on tokens that lie entirely inside a span; every other token, including
+the system turn, the tool declarations, the user turn and the tool results, is masked, and a token that straddles
+a span boundary is not trained (\path{bella/lora.py}, \texttt{span\_labels}). An item longer than the maximum
+sequence length is cut at that length only when every assistant span ends before the cut, so nothing trained is
+lost; otherwise it is dropped and counted, never trained in part. The Gemma system turn with its tool
+declarations is 993 tokens.
+
+\begin{table}[t]
+  \centering
+  \caption{Governance SFT recipe, from the \texttt{sft-*-gov*} job files under \texttt{bella/jobs}. The E4B rerun at
+    $2\times10^{-4}$ on gov-sft-v1 changes only the learning rate.}
+  \label{tab:model-recipe}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.23\linewidth}>{\raggedright\arraybackslash}p{0.18\linewidth}>{\raggedright\arraybackslash}p{0.3\linewidth}}
+    \toprule
+    Setting & Gemma 4 E4B, 12B & Gemma 4 E4B v2 & Qwen3.5-9B, 4B \\
+    \midrule
+    Training set & gov-sft-v1 & gov-sft-v2 & gov-sft-v2 \\
+    Learning rate & $1\times10^{-4}$ & $2\times10^{-4}$ & $2\times10^{-4}$ (headline); 9B also $1\times10^{-4}$ \\
+    Max sequence length & 3,584 tokens & 5,056 tokens & 5,248 tokens \\
+    LoRA rank, alpha, dropout & 16, 32, 0.05 & same & same \\
+    Target modules & attention and MLP projections & same & same, plus Gated DeltaNet input and output projections \\
+    LoRA parameters & 34.9M (E4B); 12B not recorded & 34.9M & 40.1M (9B), 30.5M (4B) \\
+    Batch & 1 sequence, 16 accumulation steps & same & same \\
+    Schedule & AdamW, cosine, warmup ratio 0.03, one epoch, 312 steps & same & same \\
+    Loss & assistant spans only & same & same \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Recipe.}
+Table~\ref{tab:model-recipe} gives the settings. Every adapter is rank 16 on the decoder layers of the language
+model, with bf16 weights, gradient checkpointing, a fixed seed and deterministic kernels. Qwen3.5 interleaves full
+attention with Gated DeltaNet layers, a gated linear-attention block with a fixed-size recurrent state; on the Qwen
+models the targets cover the full-attention projections, the MLP and the input and output projections of the
+Gated DeltaNet layers, and leave out the per-head decay and beta projections, since a rank-16 update of such a
+matrix would span half of its 32 rows. The gov-sft-v2 jobs raise the maximum sequence length so that no item is dropped: at
+the gov-sft-v1 jobs' 3,584 tokens every memo item and most fiscal items would not fit in the Qwen tokenisation.
+Weight decay is zero and gradients are clipped at norm 1.0. An optimizer step accumulates gradients over 16 micro-batches of one sequence, so it consumes 16 training items,
+and the job trains one epoch, so its step count is the training item count divided by 16, rounded down: gov-sft-v1 and
+gov-sft-v2 each hold 5,000 training items, and their 312 steps cover each set once, leaving out the remainder that
+does not fill a step (\path{bella/lora.py}). The 9B run at $2\times10^{-4}$ finished its 312 steps in one session,
+4.3~h of step time on the A100 (Table~\ref{tab:sessions}), and its dev loss fell from 0.244 to 0.00030. The dev split
+shares no parameter set with train (\path{training/clara_train/build.py}), but both are drawn from one domain, so dev
+items use the same countries, years, phrasings and series as training and can read the same snapshot cells. Dev losses that low mean the
+model learnt the templates; only the held-out evaluations of \S\ref{sec:evaluation} bear on generalisation.
+
+% claim C13
+\paragraph{Decoding and repeatability.}
+The open models, base and adapter, decode greedily in bf16 on the A100, with at most six model turns per item and a
+cap of 1024 new tokens per turn (\path{bella/eval_job.py}, the \texttt{HF} backend of
+\path{evals/agent/backends.py}); the Qwen tool conditions use PyTorch's SDPA attention. The frontier baselines
+sample as their clients decide (\S\ref{sec:system}). We measured greedy repeatability once: two E4B evaluation
+sessions on different days, run from code commits b4bb43a and bd2c06d, share 28 items. For the LoRA-with-tools and
+closed-book conditions the full message sequences are identical on 28 of 28 items; for base-with-tools they are
+identical on 4 of 28, and every difference starts at message 2, where under the earlier commit the base model made
+no tool call, which a code change between the commits explains. Messages therefore repeated in two of the three
+conditions. Accuracy is equal on 28 of 28 items in all three (\path{evals/tables/repeat.py}). The comparison is
+confounded by the code commit and covers 28 items on one GPU type.
+
+% claim C37
+\paragraph{Recipe search.}
+The 9B recipe was not tuned on the 9B. A sweep of eight LoRA configurations on Qwen3.5-4B, whose chat template
+and tokeniser are byte-identical to the 9B's pins, varied learning rate, rank and family weights at a fixed token
+budget and ranked them by a pre-registered key, macro dev loss. The configuration with twice the learning rate
+ranked first. On its 48 dev items the sweep's accuracy differences are inside any one run's interval, so the sweep
+only picks a candidate; Appendix~\ref{sec:additional} gives the full table.
+
+% claim C36
+The candidate was then tested on the 9B: the same recipe at $2\times10^{-4}$ instead of $1\times10^{-4}$, all else
+fixed, evaluated on the same items. It became the headline adapter; the comparison is in
+Section~\ref{sec:evaluation}.
+
+% claim C38
+\paragraph{A GRPO variant with a cross-prompt baseline.}
+We ran a variant of group-relative policy optimisation~\cite{shao2024deepseekmath} on E4B from its SFT adapter, with
+the verifiable reward of \path{training/clara_train/reward.py}. The reward is model-free: it parses the completion,
+validates every call against the schemas, re-executes the valid calls and scores the answer against those results,
+never against tool output the completion claims. It reuses the evaluation reward's components (format, plan match,
+grounding, figure citation, citation coverage and precision, the abstention tag against the expected behaviour) and
+adds two that the evaluation total weighs at zero: the share of the gold trajectory's snapshots the completion's own
+calls also fetch, and the share of gold figures the answer states. GRPO weighs both in (\texttt{GRPO\_WEIGHTS})
+because the SFT adapter skipped budget's opening context call and dropped memo figures without either moving the
+evaluation total. The run trained one new LoRA on the merged SFT policy. Each step draws four prompts and one
+rollout per prompt: the sampler picks the family and the item from a hash of seed, step and rollout index
+(\path{training/clara_train/sample.py}), and \path{training/clara_train/grpo.py} standardises the rewards of the four
+rollouts into advantages; published GRPO averages several samples of one prompt instead. After 51 steps, strict
+accuracy on the 300 items could not be told apart from the SFT adapter's, while the policy answered more items and
+abstained or asked for clarification on fewer (Appendix~\ref{sec:additional}). SFT stays the method for the
+adapters reported here.

@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "clara.core.microsim/0",
+  "title": "Static tax-transfer microsimulation input",
+  "description": "A household sample and two policies, baseline and reform. Every number is a decimal or p/q string. The account is static: no behavioural response, first-round incidence only. Market income is the household total, or per member when income_unit is member. The personal allowance is per adult. Brackets of taxable income start at zero, are contiguous and increasing, and the last is open (up_to null). A transfer's means test uses per-capita market income before tax and transfers. An omitted taper is a cliff above the threshold; a taper, including zero, withdraws that amount per unit of household market income above threshold_per_capita times members. population_unit person (the default when the field is omitted) weights the Gini, FGT and deciles by weight times members; household uses the sampling weight and is the earlier behaviour. Fiscal cost always uses the sampling weight.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "poverty_line", "households", "baseline", "reform"],
+  "properties": {
+    "schema_version": {"const": "clara.core.microsim/0"},
+    "comment": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+    "poverty_line": {"$ref": "#/$defs/number", "description": "per-capita disposable income; a household is poor when it is strictly below this line, which must be > 0"},
+    "population_unit": {"enum": ["person", "household"], "description": "Who the Gini, FGT and deciles count. person, the default when omitted, weights each household by weight times members. household uses the sampling weight alone, which was the previous default. Fiscal cost is a sum over households either way."},
+    "households": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/household"}
+    },
+    "baseline": {"$ref": "#/$defs/policy"},
+    "reform": {"$ref": "#/$defs/policy"}
+  },
+  "$defs": {
+    "number": {"type": "string", "pattern": "^-?[0-9]+((\\.[0-9]+)|(/[0-9]+))?$"},
+    "integer": {"type": "string", "pattern": "^-?[0-9]+$"},
+    "household": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "weight", "members", "adults", "market_income", "income_unit", "vat_consumption_share"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "weight": {"$ref": "#/$defs/number", "description": "sampling weight, strictly positive. The Gini, FGT and deciles multiply it by members when population_unit is person; fiscal cost uses it as given"},
+        "members": {"$ref": "#/$defs/integer", "description": "household size, integer >= 1"},
+        "adults": {"$ref": "#/$defs/integer", "description": "integer >= 0 and <= members; children are members minus adults"},
+        "market_income": {"$ref": "#/$defs/number", "description": ">= 0; household total, or per member when income_unit is member"},
+        "income_unit": {"enum": ["household", "member"]},
+        "vat_consumption_share": {"$ref": "#/$defs/number", "description": "share of pre-VAT resources spent on goods subject to VAT, in [0, 1]"}
+      }
+    },
+    "bracket": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["up_to", "rate"],
+      "properties": {
+        "up_to": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/number"}], "description": "top of the bracket on taxable income; null only on the last bracket, which is open"},
+        "rate": {"$ref": "#/$defs/number", "description": "marginal rate on the slice, >= 0"}
+      }
+    },
+    "transfer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "amount", "unit", "threshold_per_capita"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "amount": {"$ref": "#/$defs/number", "description": ">= 0, paid per unit"},
+        "unit": {"enum": ["household", "member", "child", "adult"]},
+        "threshold_per_capita": {"$ref": "#/$defs/number", "description": "means test on per-capita market income, >= 0"},
+        "taper": {"$ref": "#/$defs/number", "description": "optional withdrawal per unit of household market income above the threshold; omitted means a cliff"},
+        "children_at_least": {"$ref": "#/$defs/integer", "description": "optional categorical test: children >= this integer, and the integer is >= 1"}
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allowance", "brackets", "vat_rate", "transfers"],
+      "properties": {
+        "allowance": {"$ref": "#/$defs/number", "description": "personal allowance per adult, >= 0, subtracted from household market income before the schedule"},
+        "brackets": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/bracket"}},
+        "vat_rate": {"$ref": "#/$defs/number", "description": "flat VAT rate, >= 0, applied to vat_consumption_share of pre-VAT resources floored at 0"},
+        "transfers": {"type": "array", "items": {"$ref": "#/$defs/transfer"}}
+      }
+    }
+  }
+}

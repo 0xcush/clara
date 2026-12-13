@@ -1,0 +1,132 @@
+# Governance SFT on google/gemma-4-E4B-it on gov-sft-v2: sft-gemma-4-e4b-gov-lr2.toml with the data switched from
+# gov-sft-v1 to gov-sft-v2 at the pins the 9B lr2 job (jobs/sft-*-9b-gov-lr2.toml) trains on (revision 3ad7a558, Gemma
+# rendering) and max_seq_len raised to fit v2's longest item; model pin, LoRA shape, lr 2e-4, seed, schedule, chunking
+# and memory limit are unchanged. The paper's headline is the smallest model that matches larger ones on the
+# governance evals. The E4B adapters so far trained on v1, so the size comparison with the 9B (gov-sft-v2, lr 2e-4:
+# 0.880 strict) paired on 259 matched items only. Trained on the 9B's data and recipe,
+# eval-gemma-4-e4b-gov-v2.toml pairs with the 9B's lr2v eval (jobs/eval-*-9b-gov-lr2v.toml) on the same 300 gov-sft-v2
+# items. The format, data and loss spans are sft-gemma-4-e4b-gov's (lora.py, data.format gemma4-it-spans).
+# Run on the testbed, Nov 2026, 312 steps in one session; its record is in the job's HF run dir (runs/sft-gemma-4-e4b-gov-v2/).
+#
+#   bash bella/run.sh lora --config bella/jobs/sft-gemma-4-e4b-gov-v2.toml --max-minutes 270 --assistant-disabled-confirmed
+#
+# Not yet run. eval-gemma-4-e4b-gov-v2.toml evaluates its final checkpoint.
+# keys/jobs/sft-gemma-4-e4b-gov-v2.recipient is sft-gemma-4-e4b-gov's line, byte for byte.
+#
+# Licence: Apache-2.0, ungated (no terms to accept, no token for the model download). The adapter is a Derivative
+# Work under Apache-2.0, trained on CC-BY-SA-4.0 (V-Dem) and CC-BY-4.0 (World Bank) items: its labels carry
+# CC-BY-SA-4.0 as the adapter's licence when it trained on a share-alike item. It stays age-encrypted and private.
+
+[job]
+name = "sft-gemma-4-e4b-gov-v2"
+allowed_models = ["google/gemma-4-E4B-it"]
+bound_recipient = true
+
+[model]
+id = "google/gemma-4-E4B-it"
+# main on the hub, read anonymously from https://huggingface.co/api/models/google/gemma-4-E4B-it on 2026-11-08:
+# model_type gemma4, one model.safetensors of 15,992,595,884 B.
+revision = "4ecc2ba63bcac23ba4a767fc87025b1450f84c9c"
+url = "https://huggingface.co/google/gemma-4-E4B-it"
+licence = "Apache-2.0; the adapter is a Derivative Work"
+licence_name = "Apache-2.0"
+licence_url = "https://ai.google.dev/gemma/docs/gemma_4_license"
+prohibited_use_url = ""
+terms_accepted = ""
+gated = false
+token_env = "HF_TOKEN"
+dtype = "bfloat16"
+attn_implementation = "eager"
+
+[data]
+format = "gemma4-it-spans"
+# gov-sft-v2, the build the 9B lr2 job trains on, in its Gemma rendering: built by the maintainer on
+# 2026-11-14 from training/ at main 5839cb0 with --max-items 5000 --seed 20261107 --verticals appraisal,fiscal and
+# gemma4-it among its formats (the 9B job elides it: a job file names its own model family only). 5,000 train items,
+# 205 appraisal and 195 fiscal among them; the same items as the 9B job's files, rendered with the Gemma template.
+# Sits in the private checkpoint model repo futuros/clara under data/gov-sft-v2/ at the 9B job's revision; the two
+# sha256s are the maintainer's (Nov 2026). The dev file is training/'s dev split of the
+# same build, never an evals/ gold set (data rules 1). Token counts per item: data/gov-sft-v2/DATASHEET.md.
+repo_type = "model"
+id = "futuros/clara"
+revision = "3ad7a55802c746aea49843637e6916a984e9504d"
+file = "data/gov-sft-v2/train.gemma4-it.jsonl"
+sha256 = "10c6dddeed29f3332a20c166178da8ae21b53f554e5d000db7d57b144c397166"
+dev_file = "data/gov-sft-v2/dev.gemma4-it.jsonl"
+dev_sha256 = "85132e3e4f9fc133ab06c0ff603975323c8d6c47ae0f4d01522e9ba9a36bfa5e"
+url = "https://huggingface.co/futuros/clara/tree/3ad7a55802c746aea49843637e6916a984e9504d/data/gov-sft-v2"
+licence = "CC-BY-SA-4.0 (V-Dem v16 items) and CC-BY-4.0 (World Bank items)"
+licence_url = "https://creativecommons.org/licenses/by-sa/4.0/"
+# data rule 2: every target written by training/'s own code from open data, no model output. V-Dem: Coppedge et
+# al. 2026, "V-Dem Country-Year Dataset v16", doi 10.23696/vdemds26.
+provenance = "synthetic by our own code (training/) from World Bank WGI (CC BY-4.0) and V-Dem v16 (CC BY-SA-4.0); not model output"
+# Every item's licences must be among these, else the run refuses before training.
+allowed_licences = ["CC-BY-4.0", "CC-BY-SA-4.0"]
+eval_items = 200
+
+[lora]
+r = 16
+alpha = 32
+dropout = 0.05
+target_modules = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+# The towers name their own q_proj ... down_proj (Gemma4ClippableLinear wrappers PEFT refuses): only the language model.
+target_within = "model.language_model"
+
+[train]
+# The v1 job's shape but for the length. gemma-4-E4B-it tokens per gov-sft-v2 train item under the native chat
+# template, markers included (data/gov-sft-v2/DATASHEET.md): mean 1,917, p90 3,161, p99 3,811, max 4,985. The v1
+# job's 3,584 would drop 216 of 5,000; 5,056 drops none. An item longer than the cut is dropped and counted in the
+# data line, never truncated silently.
+#
+# Memory at micro_batch 1, max_seq_len 5,056, gradient checkpointing, loss in 1,024-token chunks (lora.memory_estimate
+# on the pinned config.json, read 2026-11-23 at 4ecc2ba6; GiB = 2^30 B):
+#   weights        7,941,100,832 params x 2 B (bf16; meta_counts, towers included)     14.79
+#   LoRA + AdamW   34,881,536 x 16 B (fp32 weight, gradient, two moments)               0.52
+#   logits         1,024 x 262,144 vocab x 10 B (bf16, fp32 upcast, fp32 gradient)      2.50
+#   checkpoints    42 layers x 5,056 x 2,560 hidden x 2 B                               1.01
+#   live layer     eager scores 8 heads x 5,056^2 x 8 B = 1.52, MLP 5,056 x 10,240
+#                  x 8 B = 0.39, residual 5,056 x 2,560 x 24 B = 0.29                   2.20
+#   estimate                                                                           21.02
+# At the v1 job's 3,584 the same function gives 19.77 GiB, and that run peaked at 21.4 GB on the GPU
+# (sft-gemma-4-e4b-gov). 21.0 GiB plus the CUDA context (about 0.5 GiB) against an A100-40GB's 39.4 GiB less the
+# gate's 2 GiB, and under [memory] limit_gib 36: micro_batch 1 and loss_chunk_tokens stay as the v1 job's.
+max_seq_len = 5056
+micro_batch = 1
+grad_accum = 16
+gradient_checkpointing = true
+optimizer = "adamw"
+lr = 2e-4
+weight_decay = 0.0
+schedule = "cosine"
+warmup_ratio = 0.03
+epochs = 1
+max_grad_norm = 1.0
+seed = 1234
+deterministic = true
+cublas_workspace_config = ":4096:8"
+loss_chunk_tokens = 1024
+
+[checkpoint]
+every_steps = 100
+every_minutes = 10
+# One launch runs the epoch, as the 12B Dolly job: a launch costs ~45-57 min before step 1 on the testbed's node.
+# sft-gemma-4-e4b-gov's v1 epoch took 87 min at 1,507 tok/s; v2's 5,000 items at a mean of 1,917
+# tokens are about 9.6M tokens, about 106 min at that rate (derived: 5,000 x 1,917 / 1,507 / 60), before the longer
+# rows' extra attention. The epoch resumes across chunks if a session ends early.
+chunk_minutes = 270
+keep_local = 2
+hub_repo = "futuros/clara"
+
+[memory]
+limit_gib = 36.0
+
+[dry_run]
+hidden_size = 64
+intermediate_size = 128
+num_hidden_layers = 2
+num_attention_heads = 4
+num_key_value_heads = 2
+head_dim = 16
+records = 3200
+max_seq_len = 64
+interrupt_at_step = 150

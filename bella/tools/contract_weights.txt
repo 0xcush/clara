@@ -1,0 +1,31 @@
+# Contract-suite seconds per file, packed by bella/tools/gate_shard.py.
+# Measured 2026-11-19 at 10bfb1f, gate mode on the operator host under heavy, load 10-42.
+# A file not listed counts 60 s. Retime when a shard nears 450 s.
+tests/test_sigterm.py 345
+tests/test_preflight.py 260
+tests/test_keys.py 225
+tests/test_chunk.py 215
+tests/test_plaintext_scan.py 215
+tests/test_token_scrub.py 207
+tests/test_hub.py 198
+tests/test_lora_resume.py 182
+tests/test_blob.py 165
+tests/test_launcher.py 140
+tests/test_lora_upload.py 100  # 2026-11-24 at a767b9d: plain pytest of the file (not gate mode), 95-108 s at load 44-52
+tests/test_time_scale.py 81
+tests/test_node_check.py 65
+tests/test_assistant.py 64
+tests/test_precheck.py 37
+tests/test_redaction.py 33
+tests/test_lora_config.py 32
+tests/test_heartbeat_content.py 21
+tests/test_a100_check.py 14
+tests/test_heartbeat.py 13
+tests/test_image_pin.py 9
+tests/test_runsh_gate.py 6
+tests/test_install.py 5
+tests/test_contract_doc.py 4
+tests/test_launcher_terminal.py 2
+tests/test_crypto.py 1
+tests/test_manifest.py 1
+tests/test_sealed.py 1

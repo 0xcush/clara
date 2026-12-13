@@ -1,0 +1,95 @@
+\section{Introduction}
+\label{sec:introduction}
+
+A ministry splitting a capital budget across programmes, or an investor comparing fiscal positions across Latin
+American countries, needs answers it can defend: each figure reproducible from its inputs and each claim traceable
+to a source someone else can open. A language model answering on its own does not provide that. Its output moves
+with weights, prompts and software versions, so the same question can yield a different allocation on another day.
+A net present value it writes is a sequence of tokens that may look right with no computation behind it, and
+nothing in the answer says which. Citations, when it gives them, often fail to support the claim they sit next to
+\cite{gao2023alce,min2023factscore}, and fluent answers can be confidently false \cite{lin2021truthfulqa}. In public
+finance the cost of a wrong figure falls on a budget, and an auditor cannot tell a computed figure from a plausible
+one.
+
+The design principle of this paper is that \emph{the model never produces a number}. It reads the question, emits
+typed tool calls whose arguments must validate against a schema, and writes prose that cites the records those
+calls return \cite{schick2023toolformer,yao2022react}. Two mechanisms stand behind the principle. Every figure comes
+from a tool: a lookup over a content-addressed snapshot of open World Bank and V-Dem data, exact arithmetic over
+looked-up values, or a deterministic core that allocates budgets, appraises projects and simulates fiscal paths and
+returns a certificate its own checker verifies. And every training target passes a gate that rejects any number
+absent from the question and the tool results, so the model only ever sees answers that copy their figures. How
+closely a trained model's answers keep to the principle is then measured on the cited numbers
+(\S\ref{sec:model}). A signed receipt binds the question, the answer, the snapshot, the model, the code and every
+core output, so a third party can check what was used without trusting the operator (\S\ref{sec:system}).
+
+With arithmetic and lookup handed to tools, the model has to choose calls and cite results, and we set out to find
+the smallest open model that does this better than larger models on governance and economics questions for Latin
+America. We fine-tune Qwen3.5-9B \cite{qwen2026qwen35x9b} and its 4B sibling with LoRA \cite{hu2021lora}, compare
+them with Gemma~4 \cite{gemma2026gemma4} and with frontier models on the same items and tool interface, and train
+and evaluate the open models on the RedCLARA / CEDIA BELLA II testbed \cite{redclara-bella2}, a shared public A100
+service. On our template-generated held-out set both Qwen adapters are ahead of Claude Opus and Grok 4.7 when those
+models get no examples. Given nine examples, the paired differences between the adapters and the frontier models
+include zero on all 300 items, while on the 267 items of the nine families that had an in-context example the 9B
+adapter is ahead (0.929 against 0.888 and 0.876) and on the 33 items of the three families without one the frontier
+models are ahead. The testbed's administrators can read every session. Only open or synthetic
+data went there, everything a run produced was encrypted before its session ended, and we measured on our own
+server, the key host where every key lives, what it costs to compute on inputs the evaluator cannot see.
+
+\paragraph{Contributions.}
+\begin{itemize}
+  % claim C1 C2 C3 C4 C5
+  \item A deterministic core for budget allocation, project appraisal and a seeded fiscal policy environment, with
+    canonical JSON in and out. LP optima carry a certificate that an independent checker verifies in exact
+    rational arithmetic; MILP results carry a verified incumbent and a certified relaxation bound, never the
+    solver's own; each of the 12 instances of the determinism suite has one output hash on the key host
+    (\S\ref{sec:core}).
+  % claim C7 C8 C9 C10
+  \item Signed answer receipts over RFC 9162 Merkle snapshots \cite{rfc9162}, in DSSE envelopes \cite{dsse},
+    with a verifier that shares no code with the producer and rejects every single-field mutation the schemas
+    generate. We state what a receipt proves and what it does not, and measure its size and signing and
+    verification cost on the model's answers (\S\ref{sec:receipts}).
+  % claim C32
+  \item A governance and economics question set written by our code from open World Bank and V-Dem series and
+    synthetic budget programmes, in Spanish, English and Portuguese over 33 Latin American and Caribbean
+    countries, with held-out splits by phrasing, country and year. The held-out splits are released as a
+    benchmark (\S\ref{sec:evaluation}).
+  % claim C11 C12 C14 C33 C34 C35 C36 C39 C44 C45
+  \item Model results: Qwen3.5-9B with a LoRA adapter and tools against its own base model (closed book, and
+    with tools given zero or nine examples), against Qwen3.5-4B and Gemma~4 E4B trained with the same recipe on the
+    same items, against Gemma~4 12B on the earlier version of the set, and against Claude Opus, Grok and four
+    models served through OpenRouter, split by whether a question family had an in-context example; two learning
+    rates for the 9B; format rates; the share of cited numbers that
+    equal their cited record; and a per-subtype reading of budget and memo items that separates a model gap from a
+    limit of the item builder (\S\ref{sec:evaluation}, recipe in \S\ref{sec:model}).
+  % claim C17 C18 C25 C26 C27 C28 C29 C30 C31
+  \item Encrypted computation on one set of weights and inputs: CKKS \cite{cheon2017ckks} aggregates and
+    indicators checked against the plaintext core within a heuristic error bound; CKKS inference of a
+    polynomial-activation MLP and a small attention block; two-party inference of the same MLP with a minimal
+    Beaver-triple protocol \cite{beaver1991circuit}, which agrees with the plaintext polynomial model on all 512
+    inputs at 1.20\,ms per input over loopback; and encryption at rest
+    of every testbed output with age \cite{age-v1}. From these costs we argue a position on when encrypted
+    computation is worth paying for (\S\ref{sec:encrypted}).
+  % claim C13 C20 C24
+  \item Reproducible jobs on a testbed with no scheduler, a 45~min idle cull and kills without warning: committed
+    job configs, checkpoints that resume bit-identically after a kill in the CPU drills, training runs that
+    finish across several A100 sessions, per-run accounting of sessions, A100 hours and throughput, and a
+    repeatability check of greedy decoding with its confound stated (\S\ref{sec:testbed}, \S\ref{sec:model}).
+  % claim C40 C41
+  \item A port of the FlashProve proof-of-inference prover \cite{flashprove} from sm\_90 to the A100's sm\_80,
+    run on that prover's own test model, and a pure-integer Gemma~4 prefill whose greedy tokens are replayed
+    against bf16 under a commitment to weights, scales and arithmetic (\S\ref{sec:zkvm}).
+\end{itemize}
+
+\paragraph{Scope.}
+Every claim carries one of three labels, listed with its status in Table~\ref{tab:claims}. \emph{Proven} claims
+follow from an argument on paper under stated assumptions, not from a machine-checked proof. Three are argued
+here: LP optimality from an accepted certificate, assuming the checker implements its conditions as written;
+receipt integrity under Ed25519 and SHA-256; and Merkle inclusion under SHA-256. Three are inherited: CKKS IND-CPA under decision-RLWE
+(and explicitly not IND-CPA$^{\mathrm{D}}$ \cite{li2021indcpad}), the security of the semi-honest two-party
+protocol with a trusted dealer, and the confidentiality of age-encrypted files are reductions from the cited work,
+which we apply at the parameters we checked and do not prove again. \emph{Measured} claims are produced by a
+committed command in the repository and hold on the machine and data they name. \emph{Obfuscation} would mark a
+mechanism that makes recovery harder without a security argument; no claim here carries it, and where a protection
+is void, as for FlashProve's hiding or for encryption at rest during a live testbed session, the section says so. The
+encrypted-computation costs are key-host CPU and loopback numbers; the planner model is not run under encryption, and no
+model of ours is proved.

@@ -1,0 +1,105 @@
+# Governance SFT on google/gemma-4-E4B-it (the lightweight model to ship): LoRA on the language model only, trained
+# on the governance set training/ builds, rendered in the model's own chat template (training-gemma-template-v0) with
+# the loss on the assistant tool calls and answers only (lora.py, data.format gemma4-it-spans).
+#
+#   bash bella/run.sh lora --config bella/jobs/sft-gemma-4-e4b-gov.toml --max-minutes 270 --assistant-disabled-confirmed
+#
+# The pinned build is in the private checkpoint repo ([data] below) and this job's key is made: bound_recipient reads
+# keys/jobs/sft-gemma-4-e4b-gov.recipient (make_blob.py new-job, 2026-11-08).
+#
+# Licence: Apache-2.0, ungated (no terms to accept, no token for the model download). The adapter is a Derivative
+# Work under Apache-2.0, trained on CC-BY-SA-4.0 (V-Dem) and CC-BY-4.0 (World Bank) items: its labels carry
+# CC-BY-SA-4.0 as the adapter's licence when it trained on a share-alike item. It stays age-encrypted and private.
+
+[job]
+name = "sft-gemma-4-e4b-gov"
+allowed_models = ["google/gemma-4-E4B-it"]
+bound_recipient = true
+
+[model]
+id = "google/gemma-4-E4B-it"
+# main on the hub, read anonymously from https://huggingface.co/api/models/google/gemma-4-E4B-it on 2026-11-08:
+# model_type gemma4, one model.safetensors of 15,992,595,884 B.
+revision = "4ecc2ba63bcac23ba4a767fc87025b1450f84c9c"
+url = "https://huggingface.co/google/gemma-4-E4B-it"
+licence = "Apache-2.0; the adapter is a Derivative Work"
+licence_name = "Apache-2.0"
+licence_url = "https://ai.google.dev/gemma/docs/gemma_4_license"
+prohibited_use_url = ""
+terms_accepted = ""
+gated = false
+token_env = "HF_TOKEN"
+dtype = "bfloat16"
+attn_implementation = "eager"
+
+[data]
+format = "gemma4-it-spans"
+# The data sits in the private checkpoint model repo futuros/clara, under data/gov-sft-v1/, so the node token
+# needs no scope beyond that repo. Built from training/ at main 2851082 with --max-items 5000, seed 20261107,
+# --format gemma4-it: train 5,000 items, dev 2,000; every row licences CC-BY-4.0 and CC-BY-SA-4.0. Uploaded and
+# hashed by the maintainer 2026-11-08. The dev file is training/'s dev split, never an evals/ gold set (data
+# rule 1).
+repo_type = "model"
+id = "futuros/clara"
+revision = "77a450e39d85fc6cc49ba2602f0e850968530477"
+file = "data/gov-sft-v1/train.gemma4-it.jsonl"
+sha256 = "e7f125f71f4047381bb6180622a3625c83d84a50414ff9a39f915c980e8582ea"
+dev_file = "data/gov-sft-v1/dev.gemma4-it.jsonl"
+dev_sha256 = "7c7414b863455ee64914e99d8173b3e8a637180c016ca61227e478aae1e7e855"
+url = "https://huggingface.co/futuros/clara/tree/77a450e39d85fc6cc49ba2602f0e850968530477/data/gov-sft-v1"
+licence = "CC-BY-SA-4.0 (V-Dem v16 items) and CC-BY-4.0 (World Bank items)"
+licence_url = "https://creativecommons.org/licenses/by-sa/4.0/"
+# data rule 2: every target written by training/'s own code from open data, no model output. V-Dem: Coppedge et
+# al. 2026, "V-Dem Country-Year Dataset v16", doi 10.23696/vdemds26.
+provenance = "synthetic by our own code (training/) from World Bank WGI (CC BY-4.0) and V-Dem v16 (CC BY-SA-4.0); not model output"
+# Every item's licences must be among these, else the run refuses before training.
+allowed_licences = ["CC-BY-4.0", "CC-BY-SA-4.0"]
+eval_items = 200
+
+[lora]
+r = 16
+alpha = 32
+dropout = 0.05
+target_modules = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+# The towers name their own q_proj ... down_proj (Gemma4ClippableLinear wrappers PEFT refuses): only the language model.
+target_within = "model.language_model"
+
+[train]
+# The build's p99 is 3,227 content tokens (training/DATASHEET.md); 3,584 leaves room for the template's markers.
+max_seq_len = 3584
+micro_batch = 1
+grad_accum = 16
+gradient_checkpointing = true
+optimizer = "adamw"
+lr = 1e-4
+weight_decay = 0.0
+schedule = "cosine"
+warmup_ratio = 0.03
+epochs = 1
+max_grad_norm = 1.0
+seed = 1234
+deterministic = true
+cublas_workspace_config = ":4096:8"
+loss_chunk_tokens = 1024
+
+[checkpoint]
+every_steps = 100
+every_minutes = 10
+# One launch runs the epoch, as the 12B Dolly job: a launch costs ~45-57 min before step 1 on the testbed's node.
+chunk_minutes = 270
+keep_local = 2
+hub_repo = "futuros/clara"
+
+[memory]
+limit_gib = 36.0
+
+[dry_run]
+hidden_size = 64
+intermediate_size = 128
+num_hidden_layers = 2
+num_attention_heads = 4
+num_key_value_heads = 2
+head_dim = 16
+records = 3200
+max_seq_len = 64
+interrupt_at_step = 150

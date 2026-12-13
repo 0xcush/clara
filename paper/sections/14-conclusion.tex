@@ -1,0 +1,52 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+% claim C14
+% claim C33
+% claim C45
+% claim C34
+% claim C35
+% claim C36
+On 300 held-out governance and economics items for Latin America, a Qwen3.5-9B LoRA adapter trained to take every
+figure from a tool scores 0.880 strict, against 0.597 for its base model given nine examples. Its paired
+differences from Claude Opus and Grok 4.7 given the same nine examples include zero on all 300 items, while it is
+ahead of both on the 267 items of the nine families those examples covered and behind them on the 33 items of the
+three they did not; without examples it is ahead of both. Qwen3.5-4B trained the same way scores 0.877. Within our
+own runs, Gemma~4 E4B was not behind the 12B with about two thirds of its parameters, though the 12B's inference
+template differs from its training text by one marker (\S\ref{sec:model}); the Qwen adapters were ahead of both Gemma adapters on the
+items the two data versions share; and doubling the learning rate gave the 9B a paired gain whose interval only
+just excludes zero, measured with both runs under the earlier tool declaration.
+
+% claim C2
+% claim C7
+% claim C9
+Because every figure comes from a lookup, from exact arithmetic over looked-up values or from the core, an
+auditor's questions have answers that do not depend on the weights: an LP allocation is optimal if its certificate
+checks in exact rational arithmetic, a cited chunk belongs to the snapshot if its inclusion proof checks against
+the signed root, and the answer is unaltered if its receipt verifies. None of these says the answer is right. They
+say which inputs were used and that the arithmetic on them was done correctly.
+
+% claim C26
+% claim C27
+% claim C28
+% claim C29
+% claim C17
+% claim C18
+% claim C31
+% claim C25
+The encrypted computation was measured on one CPU and over loopback. CKKS inference of the small MLP and attention
+block has measured tolerances, not predicted bounds; the aggregates decrypt within a heuristic bound. On 512 inputs,
+CKKS inference keeps the 0.963 accuracy of the MLP's polynomial version, and two-party inference agrees with it on
+every input at 1.20\,ms per input amortised over the batch and 17 rounds for the batch, against 10.7\,s per
+CKKS pass over the whole batch (20.8\,ms per input) and 3.6\,ms for the plaintext pass; these costs support the position of \S\ref{sec:encrypted} under the conditions
+stated there.
+Encryption at rest protects what the testbed stores and pushes, not a live session, and the CKKS and 2PC
+guarantees hold only under the adversary models stated with them.
+
+% claim C42
+% claim C46
+Two facts stay open. A certificate vouches for arithmetic, not for the inputs the model builds: with the v2 targets
+appraisal strict is 0.214, 3 of 14, because the model builds the tool's cash flows wrongly, and with the appraisal
+targets rewritten in the questions' form it rises to 12 of 14 while the same adapter writes the fiscal balance as a
+fraction where the tool takes percent of GDP, and the core certifies a projection of the wrong balance. And no set of
+real questions from analysts has been scored, so every result in this paper is on template-generated items.

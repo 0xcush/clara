@@ -1,0 +1,573 @@
+% Every entry was resolved before it was added; arXiv ids via https://export.arxiv.org/api/query?id_list=<id>.
+% `make -C paper refs` repeats the check.
+% DOIs resolve through doi.org content negotiation (Crossref and DataCite); any other https URL by its page <title>,
+% which must start with the entry's title. Repositories, specs and data pages carry an access date, not a year.
+
+% https://doi.org/10.1007/3-540-48184-2_32
+@inproceedings{merkle1987signature,
+  author    = {Ralph C. Merkle},
+  title     = {A Digital Signature Based on a Conventional Encryption Function},
+  booktitle = {Advances in Cryptology -- CRYPTO '87},
+  series    = {Lecture Notes in Computer Science},
+  publisher = {Springer},
+  year      = {1988},
+  doi       = {10.1007/3-540-48184-2_32},
+}
+
+% https://doi.org/10.1007/s13389-012-0027-1
+@article{bernstein2012ed25519,
+  author  = {Daniel J. Bernstein and Niels Duif and Tanja Lange and Peter Schwabe and Bo-Yin Yang},
+  title   = {High-speed high-security signatures},
+  journal = {Journal of Cryptographic Engineering},
+  volume  = {2},
+  number  = {2},
+  pages   = {77--89},
+  year    = {2012},
+  doi     = {10.1007/s13389-012-0027-1},
+}
+
+% https://doi.org/10.17487/RFC8032
+@techreport{rfc8032,
+  author      = {S. Josefsson and I. Liusvaara},
+  title       = {Edwards-Curve Digital Signature Algorithm ({EdDSA})},
+  institution = {IETF},
+  type        = {RFC},
+  number      = {8032},
+  year        = {2017},
+  doi         = {10.17487/RFC8032},
+}
+
+% https://doi.org/10.17487/RFC6962
+@techreport{rfc6962,
+  author      = {B. Laurie and A. Langley and E. Kasper},
+  title       = {Certificate Transparency},
+  institution = {IETF},
+  type        = {RFC},
+  number      = {6962},
+  year        = {2013},
+  doi         = {10.17487/RFC6962},
+}
+
+% https://doi.org/10.1145/3548606.3560596
+@inproceedings{newman2022sigstore,
+  author    = {Zachary Newman and John Speed Meyers and Santiago Torres-Arias},
+  title     = {Sigstore: Software Signing for Everybody},
+  booktitle = {Proceedings of the 2022 ACM SIGSAC Conference on Computer and Communications Security},
+  pages     = {2353--2367},
+  year      = {2022},
+  doi       = {10.1145/3548606.3560596},
+}
+
+% https://doi.org/10.2307/1927837
+@article{leontief1936io,
+  author  = {Wassily W. Leontief},
+  title   = {Quantitative Input and Output Relations in the Economic Systems of the United States},
+  journal = {The Review of Economics and Statistics},
+  volume  = {18},
+  number  = {3},
+  pages   = {105},
+  year    = {1936},
+  doi     = {10.2307/1927837},
+}
+
+% https://doi.org/10.1016/j.orl.2006.12.010
+@article{applegate2007exactlp,
+  author  = {David L. Applegate and William Cook and Sanjeeb Dash and Daniel G. Espinoza},
+  title   = {Exact solutions to linear programming problems},
+  journal = {Operations Research Letters},
+  volume  = {35},
+  number  = {6},
+  pages   = {693--699},
+  year    = {2007},
+  doi     = {10.1016/j.orl.2006.12.010},
+}
+
+% https://doi.org/10.1007/s12532-017-0130-5
+@article{huangfu2018highs,
+  author  = {Q. Huangfu and J. A. J. Hall},
+  title   = {Parallelizing the dual revised simplex method},
+  journal = {Mathematical Programming Computation},
+  volume  = {10},
+  number  = {1},
+  pages   = {119--142},
+  year    = {2018},
+  doi     = {10.1007/s12532-017-0130-5},
+}
+
+% https://doi.org/10.1007/11681878_14
+@inproceedings{dwork2006calibrating,
+  author    = {Cynthia Dwork and Frank McSherry and Kobbi Nissim and Adam Smith},
+  title     = {Calibrating Noise to Sensitivity in Private Data Analysis},
+  booktitle = {Theory of Cryptography},
+  series    = {Lecture Notes in Computer Science},
+  publisher = {Springer},
+  pages     = {265--284},
+  year      = {2006},
+  doi       = {10.1007/11681878_14},
+}
+
+% https://doi.org/10.1145/2976749.2978318
+@inproceedings{abadi2016dpsgd,
+  author    = {Mart{\'i}n Abadi and Andy Chu and Ian Goodfellow and H. Brendan McMahan and Ilya Mironov
+               and Kunal Talwar and Li Zhang},
+  title     = {Deep Learning with Differential Privacy},
+  booktitle = {Proceedings of the 2016 ACM SIGSAC Conference on Computer and Communications Security},
+  pages     = {308--318},
+  year      = {2016},
+  doi       = {10.1145/2976749.2978318},
+}
+
+% https://doi.org/10.1145/3458723
+@article{gebru2021datasheets,
+  author  = {Timnit Gebru and Jamie Morgenstern and Briana Vecchione and Jennifer Wortman Vaughan
+             and Hanna Wallach and Hal {Daum{\'e} III} and Kate Crawford},
+  title   = {Datasheets for datasets},
+  journal = {Communications of the ACM},
+  volume  = {64},
+  number  = {12},
+  pages   = {86--92},
+  year    = {2021},
+  doi     = {10.1145/3458723},
+}
+
+% https://doi.org/10.1145/3287560.3287596
+@inproceedings{mitchell2019modelcards,
+  author    = {Margaret Mitchell and Simone Wu and Andrew Zaldivar and Parker Barnes and Lucy Vasserman
+               and Ben Hutchinson and Elena Spitzer and Inioluwa Deborah Raji and Timnit Gebru},
+  title     = {Model Cards for Model Reporting},
+  booktitle = {Proceedings of the Conference on Fairness, Accountability, and Transparency},
+  pages     = {220--229},
+  year      = {2019},
+  doi       = {10.1145/3287560.3287596},
+}
+
+% https://arxiv.org/abs/2106.09685
+@misc{hu2021lora,
+  author       = {Edward J. Hu and Yelong Shen and Phillip Wallis and Zeyuan Allen-Zhu and Yuanzhi Li
+                  and Shean Wang and Lu Wang and Weizhu Chen},
+  title        = {{LoRA}: Low-Rank Adaptation of Large Language Models},
+  howpublished = {arXiv:2106.09685},
+  year         = {2021},
+}
+
+% https://arxiv.org/abs/2402.03300
+@misc{shao2024deepseekmath,
+  author       = {Zhihong Shao and Peiyi Wang and Qihao Zhu and Runxin Xu and Junxiao Song and Xiao Bi
+                  and Haowei Zhang and Mingchuan Zhang and Y. K. Li and Y. Wu and Daya Guo},
+  title        = {{DeepSeekMath}: Pushing the Limits of Mathematical Reasoning in Open Language Models},
+  howpublished = {arXiv:2402.03300},
+  year         = {2024},
+}
+
+% https://arxiv.org/abs/2302.04761
+@misc{schick2023toolformer,
+  author       = {Timo Schick and Jane Dwivedi-Yu and Roberto Dess{\`i} and Roberta Raileanu and Maria Lomeli
+                  and Luke Zettlemoyer and Nicola Cancedda and Thomas Scialom},
+  title        = {Toolformer: Language Models Can Teach Themselves to Use Tools},
+  howpublished = {arXiv:2302.04761},
+  year         = {2023},
+}
+
+% https://arxiv.org/abs/2210.03629
+@misc{yao2022react,
+  author       = {Shunyu Yao and Jeffrey Zhao and Dian Yu and Nan Du and Izhak Shafran and Karthik Narasimhan
+                  and Yuan Cao},
+  title        = {{ReAct}: Synergizing Reasoning and Acting in Language Models},
+  howpublished = {arXiv:2210.03629},
+  year         = {2022},
+}
+
+% https://arxiv.org/abs/2005.11401
+@misc{lewis2020rag,
+  author       = {Patrick Lewis and Ethan Perez and Aleksandra Piktus and Fabio Petroni and Vladimir Karpukhin
+                  and Naman Goyal and Heinrich K{\"u}ttler and Mike Lewis and Wen-tau Yih and Tim Rockt{\"a}schel
+                  and Sebastian Riedel and Douwe Kiela},
+  title        = {Retrieval-Augmented Generation for Knowledge-Intensive {NLP} Tasks},
+  howpublished = {arXiv:2005.11401},
+  year         = {2020},
+}
+
+% https://arxiv.org/abs/2305.14627
+@misc{gao2023alce,
+  author       = {Tianyu Gao and Howard Yen and Jiatong Yu and Danqi Chen},
+  title        = {Enabling Large Language Models to Generate Text with Citations},
+  howpublished = {arXiv:2305.14627},
+  year         = {2023},
+}
+
+% https://arxiv.org/abs/2305.14251
+@misc{min2023factscore,
+  author       = {Sewon Min and Kalpesh Krishna and Xinxi Lyu and Mike Lewis and Wen-tau Yih and Pang Wei Koh
+                  and Mohit Iyyer and Luke Zettlemoyer and Hannaneh Hajishirzi},
+  title        = {{FActScore}: Fine-grained Atomic Evaluation of Factual Precision in Long Form Text Generation},
+  howpublished = {arXiv:2305.14251},
+  year         = {2023},
+}
+
+% https://arxiv.org/abs/2109.07958
+@misc{lin2021truthfulqa,
+  author       = {Stephanie Lin and Jacob Hilton and Owain Evans},
+  title        = {{TruthfulQA}: Measuring How Models Mimic Human Falsehoods},
+  howpublished = {arXiv:2109.07958},
+  year         = {2021},
+}
+
+% https://arxiv.org/abs/1802.08232
+@misc{carlini2019secretsharer,
+  author       = {Nicholas Carlini and Chang Liu and {\'U}lfar Erlingsson and Jernej Kos and Dawn Song},
+  title        = {The Secret Sharer: Evaluating and Testing Unintended Memorization in Neural Networks},
+  howpublished = {arXiv:1802.08232},
+  year         = {2018},
+}
+
+% https://arxiv.org/abs/2012.07805
+@misc{carlini2021extracting,
+  author       = {Nicholas Carlini and Florian Tramer and Eric Wallace and Matthew Jagielski
+                  and Ariel Herbert-Voss and Katherine Lee and Adam Roberts and Tom Brown and Dawn Song
+                  and Ulfar Erlingsson and Alina Oprea and Colin Raffel},
+  title        = {Extracting Training Data from Large Language Models},
+  howpublished = {arXiv:2012.07805},
+  year         = {2020},
+}
+
+% https://arxiv.org/abs/2109.00984
+@misc{knott2021crypten,
+  author       = {Brian Knott and Shobha Venkataraman and Awni Hannun and Shubho Sengupta and Mark Ibrahim
+                  and Laurens van der Maaten},
+  title        = {{CrypTen}: Secure Multi-Party Computation Meets Machine Learning},
+  howpublished = {arXiv:2109.00984},
+  year         = {2021},
+}
+
+% https://arxiv.org/abs/2503.19786
+@misc{gemma2025gemma3,
+  author       = {{Gemma Team}},
+  title        = {Gemma 3 Technical Report},
+  howpublished = {arXiv:2503.19786},
+  year         = {2025},
+}
+
+% https://arxiv.org/abs/2505.09388
+@misc{yang2025qwen3,
+  author       = {An Yang and others},
+  title        = {Qwen3 Technical Report},
+  howpublished = {arXiv:2505.09388},
+  year         = {2025},
+}
+
+% https://doi.org/10.1007/978-3-319-70694-8_15
+@inproceedings{cheon2017ckks,
+  author    = {Jung Hee Cheon and Andrey Kim and Miran Kim and Yongsoo Song},
+  title     = {Homomorphic Encryption for Arithmetic of Approximate Numbers},
+  booktitle = {Advances in Cryptology -- ASIACRYPT 2017},
+  series    = {Lecture Notes in Computer Science},
+  publisher = {Springer},
+  pages     = {409--437},
+  year      = {2017},
+  doi       = {10.1007/978-3-319-70694-8_15},
+}
+
+% https://doi.org/10.1007/978-3-642-13190-5_1
+@inproceedings{lyubashevsky2010rlwe,
+  author    = {Vadim Lyubashevsky and Chris Peikert and Oded Regev},
+  title     = {On Ideal Lattices and Learning with Errors over Rings},
+  booktitle = {Advances in Cryptology -- EUROCRYPT 2010},
+  series    = {Lecture Notes in Computer Science},
+  publisher = {Springer},
+  pages     = {1--23},
+  year      = {2010},
+  doi       = {10.1007/978-3-642-13190-5_1},
+}
+
+% https://doi.org/10.1007/978-3-030-77870-5_23
+@inproceedings{li2021indcpad,
+  author    = {Baiyu Li and Daniele Micciancio},
+  title     = {On the Security of Homomorphic Encryption on Approximate Numbers},
+  booktitle = {Advances in Cryptology -- EUROCRYPT 2021},
+  series    = {Lecture Notes in Computer Science},
+  publisher = {Springer},
+  pages     = {648--677},
+  year      = {2021},
+  doi       = {10.1007/978-3-030-77870-5_23},
+}
+
+% https://doi.org/10.1145/3560827.3563379
+@inproceedings{albadawi2022openfhe,
+  author    = {Ahmad {Al Badawi} and Jack Bates and Flavio Bergamaschi and David Bruce Cousins
+               and Saroja Erabelli and Nicholas Genise and Shai Halevi and Hamish Hunt and Andrey Kim
+               and Yongwoo Lee and Zeyu Liu and Daniele Micciancio and Ian Quah and Yuriy Polyakov
+               and Saraswathy R.V. and Kurt Rohloff and Jonathan Saylor and Dmitriy Suponitsky
+               and Matthew Triplett and Vinod Vaikuntanathan and Vincent Zucca},
+  title     = {{OpenFHE}: Open-Source Fully Homomorphic Encryption Library},
+  booktitle = {Proceedings of the 10th Workshop on Encrypted Computing \& Applied Homomorphic Cryptography},
+  pages     = {53--63},
+  year      = {2022},
+  doi       = {10.1145/3560827.3563379},
+}
+
+% https://arxiv.org/abs/2104.03152
+@misc{benaissa2021tenseal,
+  author       = {Ayoub Benaissa and Bilal Retiat and Bogdan Cebere and Alaa Eddine Belfedhal},
+  title        = {{TenSEAL}: A Library for Encrypted Tensor Operations Using Homomorphic Encryption},
+  howpublished = {arXiv:2104.03152},
+  year         = {2021},
+}
+
+% https://doi.org/10.1145/3372297.3417872
+@inproceedings{keller2020mpspdz,
+  author    = {Marcel Keller},
+  title     = {{MP-SPDZ}: A Versatile Framework for Multi-Party Computation},
+  booktitle = {Proceedings of the 2020 ACM SIGSAC Conference on Computer and Communications Security},
+  pages     = {1575--1590},
+  year      = {2020},
+  doi       = {10.1145/3372297.3417872},
+}
+
+% https://arxiv.org/abs/2607.02770
+@misc{gemma2026gemma4,
+  author       = {{Gemma Team}},
+  title        = {Gemma 4 Technical Report},
+  howpublished = {arXiv:2607.02770},
+  year         = {2026},
+}
+
+% https://arxiv.org/abs/2406.12045
+@misc{yao2024taubench,
+  author       = {Shunyu Yao and Noah Shinn and Pedram Razavi and Karthik Narasimhan},
+  title        = {{$\tau$-bench}: A Benchmark for Tool-Agent-User Interaction in Real-World Domains},
+  howpublished = {arXiv:2406.12045},
+  year         = {2024},
+}
+
+% https://doi.org/10.17487/RFC9162
+@techreport{rfc9162,
+  author      = {B. Laurie and E. Messeri and R. Stradling},
+  title       = {Certificate Transparency Version 2.0},
+  institution = {IETF},
+  type        = {RFC},
+  number      = {9162},
+  year        = {2021},
+  doi         = {10.17487/RFC9162},
+}
+
+% https://doi.org/10.17487/RFC8785
+@techreport{rfc8785,
+  author      = {A. Rundgren and B. Jordan and S. Erdtman},
+  title       = {{JSON} Canonicalization Scheme ({JCS})},
+  institution = {IETF},
+  type        = {RFC},
+  number      = {8785},
+  year        = {2020},
+  doi         = {10.17487/RFC8785},
+}
+
+% https://doi.org/10.1007/978-3-030-77287-1_2
+@incollection{albrecht2021hestandard,
+  author    = {Martin Albrecht and Melissa Chase and Hao Chen and Jintai Ding and Shafi Goldwasser
+               and Sergey Gorbunov and Shai Halevi and Jeffrey Hoffstein and Kim Laine and Kristin Lauter
+               and Satya Lokam and Daniele Micciancio and Dustin Moody and Travis Morrison and Amit Sahai
+               and Vinod Vaikuntanathan},
+  title     = {Homomorphic Encryption Standard},
+  booktitle = {Protecting Privacy through Homomorphic Encryption},
+  publisher = {Springer},
+  pages     = {31--62},
+  year      = {2021},
+  doi       = {10.1007/978-3-030-77287-1_2},
+}
+
+% https://doi.org/10.1109/ACCESS.2022.3159694
+@article{lee2022fhednn,
+  author  = {Joon-Woo Lee and Hyungchul Kang and Yongwoo Lee and Woosuk Choi and Jieun Eom and Maxim Deryabin
+             and Eunsang Lee and Junghyun Lee and Donghoon Yoo and Young-Sik Kim and Jong-Seon No},
+  title   = {Privacy-Preserving Machine Learning With Fully Homomorphic Encryption for Deep Neural Network},
+  journal = {IEEE Access},
+  volume  = {10},
+  pages   = {30039--30054},
+  year    = {2022},
+  doi     = {10.1109/ACCESS.2022.3159694},
+}
+
+% https://doi.org/10.14722/ndss.2025.230868
+@inproceedings{zhang2025nexus,
+  author    = {Jiawen Zhang and Xinpeng Yang and Lipeng He and Kejia Chen and Wen-jie Lu and Yinghao Wang
+               and Xiaoyang Hou and Jian Liu and Kui Ren and Xiaohu Yang},
+  title     = {Secure Transformer Inference Made Non-interactive},
+  booktitle = {Proceedings 2025 Network and Distributed System Security Symposium},
+  year      = {2025},
+  doi       = {10.14722/ndss.2025.230868},
+}
+
+% https://doi.org/10.52202/068431-1143
+@inproceedings{hao2022iron,
+  author    = {Meng Hao and Hongwei Li and Hanxiao Chen and Pengzhi Xing and Guowen Xu and Tianwei Zhang},
+  title     = {Iron: Private Inference on Transformers},
+  booktitle = {Advances in Neural Information Processing Systems 35},
+  pages     = {15718--15731},
+  year      = {2022},
+  doi       = {10.52202/068431-1143},
+}
+
+% https://doi.org/10.1109/SP54263.2024.00130
+@inproceedings{pang2024bolt,
+  author    = {Qi Pang and Jinhao Zhu and Helen M{\"o}llering and Wenting Zheng and Thomas Schneider},
+  title     = {{BOLT}: Privacy-Preserving, Accurate and Efficient Inference for Transformers},
+  booktitle = {2024 IEEE Symposium on Security and Privacy (SP)},
+  pages     = {4753--4771},
+  year      = {2024},
+  doi       = {10.1109/SP54263.2024.00130},
+}
+
+% https://doi.org/10.1007/3-540-46766-1_34
+@inproceedings{beaver1991circuit,
+  author    = {Donald Beaver},
+  title     = {Efficient Multiparty Protocols Using Circuit Randomization},
+  booktitle = {Advances in Cryptology -- CRYPTO '91},
+  series    = {Lecture Notes in Computer Science},
+  publisher = {Springer},
+  pages     = {420--432},
+  year      = {1992},
+  doi       = {10.1007/3-540-46766-1_34},
+}
+
+% https://doi.org/10.1109/SP.2017.12
+@inproceedings{mohassel2017secureml,
+  author    = {Payman Mohassel and Yupeng Zhang},
+  title     = {{SecureML}: A System for Scalable Privacy-Preserving Machine Learning},
+  booktitle = {2017 IEEE Symposium on Security and Privacy (SP)},
+  pages     = {19--38},
+  year      = {2017},
+  doi       = {10.1109/SP.2017.12},
+}
+
+% https://doi.org/10.1007/978-3-319-59250-3_13
+@inproceedings{cheung2017vipr,
+  author    = {Kevin K. H. Cheung and Ambros Gleixner and Daniel E. Steffy},
+  title     = {Verifying Integer Programming Results},
+  booktitle = {Integer Programming and Combinatorial Optimization},
+  series    = {Lecture Notes in Computer Science},
+  publisher = {Springer},
+  pages     = {148--160},
+  year      = {2017},
+  doi       = {10.1007/978-3-319-59250-3_13},
+}
+
+% https://doi.org/10.5089/9781484339879.086
+@book{imf2018reowhd,
+  author    = {{International Monetary Fund, Western Hemisphere Department}},
+  title     = {Regional Economic Outlook, April 2018, Western Hemisphere Department: Seizing the Momentum},
+  publisher = {International Monetary Fund},
+  note      = {Chapter 4, Fiscal Multipliers: How Will Consolidation Affect Latin America and the Caribbean?},
+  year      = {2018},
+  doi       = {10.5089/9781484339879.086},
+}
+
+% https://doi.org/10.1017/S1876404511200046
+@article{kaufmann2011wgi,
+  author  = {Daniel Kaufmann and Aart Kraay and Massimo Mastruzzi},
+  title   = {The Worldwide Governance Indicators: Methodology and Analytical Issues},
+  journal = {Hague Journal on the Rule of Law},
+  volume  = {3},
+  number  = {2},
+  pages   = {220--246},
+  year    = {2011},
+  doi     = {10.1017/S1876404511200046},
+}
+
+% https://huggingface.co/Qwen/Qwen3.5-9B
+@misc{qwen2026qwen35x9b,
+  author       = {{Qwen Team}},
+  title        = {{Qwen/Qwen3.5-9B}},
+  howpublished = {\url{https://huggingface.co/Qwen/Qwen3.5-9B}},
+  note         = {Hugging Face model card, Apache-2.0},
+  year         = {2026},
+}
+
+% https://huggingface.co/Qwen/Qwen3.5-4B
+@misc{qwen2026qwen35x4b,
+  author       = {{Qwen Team}},
+  title        = {{Qwen/Qwen3.5-4B}},
+  howpublished = {\url{https://huggingface.co/Qwen/Qwen3.5-4B}},
+  note         = {Hugging Face model card, Apache-2.0},
+  year         = {2026},
+}
+
+% https://proceedings.mlr.press/v267/patil25a.html
+@inproceedings{patil2025bfcl,
+  author    = {Shishir G. Patil and Huanzhi Mao and Fanjia Yan and Charlie Cheng-Jie Ji and Vishnu Suresh
+               and Ion Stoica and Joseph E. Gonzalez},
+  title     = {The {Berkeley} Function Calling Leaderboard ({BFCL}): From Tool Use to Agentic Evaluation of Large
+               Language Models},
+  booktitle = {Proceedings of the 42nd International Conference on Machine Learning},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {267},
+  pages     = {48371--48392},
+  publisher = {PMLR},
+  year      = {2025},
+}
+
+% https://github.com/in-toto/attestation
+@misc{intoto-attestation,
+  author       = {{in-toto}},
+  title        = {{GitHub} - in-toto/attestation: in-toto Attestation Framework},
+  howpublished = {\url{https://github.com/in-toto/attestation}},
+  note         = {Statement v1: spec/v1/statement.md; accessed 2026-11-22},
+}
+
+% https://github.com/dsse-lf/dsse
+@misc{dsse,
+  author       = {{dsse-lf}},
+  title        = {{GitHub} - dsse-lf/dsse: A specification for signing methods and formats used by Secure Systems
+                  Lab projects},
+  howpublished = {\url{https://github.com/dsse-lf/dsse}},
+  note         = {Dead Simple Signing Envelope; envelope.md; accessed 2026-11-22},
+}
+
+% https://github.com/transparency-dev/merkle
+@misc{transparencydev-merkle,
+  author       = {{transparency-dev}},
+  title        = {{GitHub} - transparency-dev/merkle},
+  howpublished = {\url{https://github.com/transparency-dev/merkle}},
+  note         = {Go code for Merkle trees and their proofs; accessed 2026-11-22},
+}
+
+% https://age-encryption.org/v1
+@misc{age-v1,
+  author       = {{C2SP}},
+  title        = {{C2SP}/age.md},
+  howpublished = {\url{https://age-encryption.org/v1}},
+  note         = {The age file encryption format, version 1; accessed 2026-11-22},
+}
+
+% https://github.com/anthropics/FlashProve
+@misc{flashprove,
+  author       = {{anthropics}},
+  title        = {{GitHub} - anthropics/FlashProve: A research prototype for zero-knowledge proofs of AI inference},
+  howpublished = {\url{https://github.com/anthropics/FlashProve}},
+  note         = {Version 0.16.0, commit 9e2bdd8ff5bf9c62f18263d7dac189b0400b260c, Apache-2.0; accessed 2026-11-22},
+}
+
+% https://databank.worldbank.org/source/world-development-indicators
+@misc{worldbank-wdi,
+  author       = {{World Bank}},
+  title        = {World Development Indicators},
+  howpublished = {\url{https://databank.worldbank.org/source/world-development-indicators}},
+  note         = {DataBank; accessed 2026-11-22},
+}
+
+% https://doi.org/10.23696/vdemds26
+@misc{coppedge2026vdem16,
+  author    = {Michael Coppedge and others},
+  title     = {{V-Dem} Dataset v16},
+  publisher = {Varieties of Democracy (V-Dem) Project},
+  year      = {2026},
+  doi       = {10.23696/vdemds26},
+}
+
+% https://www2.redclara.net/en/colaboracion/projects/en-ejecucion/bella-ii
+@misc{redclara-bella2,
+  author       = {{RedCLARA}},
+  title        = {{BELLA} {II}},
+  howpublished = {\url{https://www2.redclara.net/en/colaboracion/projects/en-ejecucion/bella-ii}},
+  note         = {Project page: EU NDICI funding, RedCLARA as coordinator, start March 2023; it does not describe the
+                  CEDIA AI testbed; accessed 2026-11-22},
+}

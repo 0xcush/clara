@@ -1,0 +1,15 @@
+{
+  "schema_version": "clara.core.appraisal/0",
+  "comment": "Six one-period projects. select chooses the NPV-maximising subset of year-0 costs within the budget.",
+  "discount_rate": "0.1",
+  "budget": "15",
+  "select": true,
+  "projects": [
+    {"id": "a", "benefits": ["0", "12"], "costs": ["8", "0"]},
+    {"id": "b", "benefits": ["0", "9"], "costs": ["6", "0"]},
+    {"id": "c", "benefits": ["0", "8"], "costs": ["5", "0"]},
+    {"id": "d", "benefits": ["0", "7"], "costs": ["5", "0"]},
+    {"id": "e", "benefits": ["0", "5"], "costs": ["4", "0"]},
+    {"id": "f", "benefits": ["0", "3"], "costs": ["3", "0"]}
+  ]
+}

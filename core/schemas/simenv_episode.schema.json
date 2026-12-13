@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "clara.core.simenv.episode/0",
+  "title": "Fiscal policy episode",
+  "description": "Trajectory of one seeded episode. Rational fields are exact; canonical JSON writes a terminating decimal when the denominator is 2^a*5^b and p/q otherwise. trajectory_sha256 is the SHA-256 of the RFC 8785 canonical bytes of this document without trajectory_sha256. Reward components are running totals; on the last step they equal the episode reward_components.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "problem_class", "config_sha256", "seed", "identity", "initial", "steps", "reward_components", "weighted", "trajectory_sha256"],
+  "properties": {
+    "schema_version": {"const": "clara.core.simenv.episode/0"},
+    "problem_class": {"const": "simenv"},
+    "config_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "seed": {"type": "string", "pattern": "^[0-9]+$"},
+    "identity": {"const": "d_t = d_{t-1}*(1+i_t)/((1+pi_t)*(1+g_t)) - pb_t + sfa_t"},
+    "initial": {"$ref": "#/$defs/state"},
+    "steps": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/step"}},
+    "reward_components": {"$ref": "#/$defs/components"},
+    "weighted": {"$ref": "#/$defs/number"},
+    "trajectory_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  },
+  "$defs": {
+    "number": {"type": "string", "pattern": "^-?[0-9]+((\\.[0-9]+)|(/[0-9]+))?$"},
+    "integer": {"type": "string", "pattern": "^-?[0-9]+$"},
+    "count": {"type": "string", "pattern": "^[0-9]+$"},
+    "shares": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["investment", "social", "other"],
+      "properties": {
+        "investment": {"$ref": "#/$defs/number"},
+        "social": {"$ref": "#/$defs/number"},
+        "other": {"$ref": "#/$defs/number"}
+      }
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["year", "debt", "growth", "inflation", "interest", "primary_balance", "revenue", "primary_spending", "spending", "shares", "real_output", "sfa"],
+      "properties": {
+        "year": {"$ref": "#/$defs/integer"},
+        "debt": {"$ref": "#/$defs/number"},
+        "growth": {"$ref": "#/$defs/number"},
+        "inflation": {"$ref": "#/$defs/number"},
+        "interest": {"$ref": "#/$defs/number"},
+        "primary_balance": {"$ref": "#/$defs/number"},
+        "revenue": {"$ref": "#/$defs/number"},
+        "primary_spending": {"$ref": "#/$defs/number"},
+        "spending": {"$ref": "#/$defs/shares"},
+        "shares": {"$ref": "#/$defs/shares"},
+        "real_output": {"$ref": "#/$defs/number"},
+        "sfa": {"$ref": "#/$defs/number"}
+      }
+    },
+    "components": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["violations", "terminal_debt", "cumulative_real_output", "smoothness"],
+      "properties": {
+        "violations": {"$ref": "#/$defs/count"},
+        "terminal_debt": {"$ref": "#/$defs/number"},
+        "cumulative_real_output": {"$ref": "#/$defs/number"},
+        "smoothness": {"$ref": "#/$defs/number"}
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "shocks", "interest_premium", "growth_parts", "state", "increments", "constraint_hits", "reward_components", "weighted", "done"],
+      "properties": {
+        "action": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["primary_balance", "shares"],
+          "properties": {
+            "primary_balance": {"$ref": "#/$defs/number"},
+            "shares": {"$ref": "#/$defs/shares"}
+          }
+        },
+        "shocks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["growth", "inflation", "interest", "primary_balance"],
+          "properties": {
+            "growth": {"$ref": "#/$defs/number"},
+            "inflation": {"$ref": "#/$defs/number"},
+            "interest": {"$ref": "#/$defs/number"},
+            "primary_balance": {"$ref": "#/$defs/number"}
+          }
+        },
+        "interest_premium": {"$ref": "#/$defs/number"},
+        "growth_parts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["baseline", "investment", "primary_balance", "shock"],
+          "properties": {
+            "baseline": {"$ref": "#/$defs/number"},
+            "investment": {"$ref": "#/$defs/number"},
+            "primary_balance": {"$ref": "#/$defs/number"},
+            "shock": {"$ref": "#/$defs/number"}
+          }
+        },
+        "state": {"$ref": "#/$defs/state"},
+        "increments": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["violations", "real_output", "smoothness"],
+          "properties": {
+            "violations": {"$ref": "#/$defs/count"},
+            "real_output": {"$ref": "#/$defs/number"},
+            "smoothness": {"$ref": "#/$defs/number"}
+          }
+        },
+        "constraint_hits": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["debt_ceiling", "minimum_social_share", "maximum_annual_consolidation"],
+          "properties": {
+            "debt_ceiling": {"$ref": "#/$defs/count"},
+            "minimum_social_share": {"$ref": "#/$defs/count"},
+            "maximum_annual_consolidation": {"$ref": "#/$defs/count"}
+          }
+        },
+        "reward_components": {"$ref": "#/$defs/components"},
+        "weighted": {"$ref": "#/$defs/number"},
+        "done": {"type": "boolean"}
+      }
+    }
+  }
+}

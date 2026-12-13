@@ -1,0 +1,97 @@
+# Second BELLA II A100 job: LoRA on google/gemma-4-12B (11.96B parameters, 23.9 GB of bf16 safetensors in one
+# file) over databricks/databricks-dolly-15k, with the first job's data, split, seeds and LoRA targets so the two
+# runs compare. Read and validated by bella/lora.py like the first.
+#
+#   bash bella/run.sh lora --config bella/jobs/lora-gemma-4-12b-dolly.toml --max-minutes 40 --assistant-disabled-confirmed
+#
+# Host preset: 16 CPU / 32 GB. On CUDA the weights load from the mmapped safetensors straight to the GPU, no host
+# copy; the memory gate counts the host overhead measured on the 2B run plus the largest tensor (lora.py).
+#
+# Licence: Apache-2.0, ungated (no terms to accept, no token for the download). The token still serves the
+# private checkpoint repo. The adapter is a Derivative Work under Apache-2.0; it stays age-encrypted and private.
+
+[job]
+name = "lora-gemma-4-12b-dolly"
+allowed_models = ["google/gemma-4-12B"]
+# Bound to keys/jobs/lora-gemma-4-12b-dolly.recipient (key id b5be8ff0ab7ecbcf, make_blob.py new-job on the operator host,
+# 2026-11-07): any other job key refuses before any download (exit 8).
+bound_recipient = true
+
+[model]
+id = "google/gemma-4-12B"
+# main on the hub, read anonymously from https://huggingface.co/api/models/google/gemma-4-12B on 2026-11-07
+revision = "1a2c7729392586f5ecddae8807ee2ef741eabb9a"
+url = "https://huggingface.co/google/gemma-4-12B"
+licence = "Apache-2.0; the adapter is a Derivative Work"
+licence_name = "Apache-2.0"
+licence_url = "https://ai.google.dev/gemma/docs/gemma_4_license"
+prohibited_use_url = ""
+terms_accepted = ""
+gated = false
+token_env = "HF_TOKEN"
+dtype = "bfloat16"
+# Gemma 4 has no attention-logit softcap (scaling 1.0, no softcap argument), so SDPA would be correct too; eager keeps
+# deterministic kernels and the first job's attention path.
+attn_implementation = "eager"
+
+[data]
+id = "databricks/databricks-dolly-15k"
+revision = "bdd27f4d94b9c1f951818a7da7fd7aeea5dbff1a"
+file = "databricks-dolly-15k.jsonl"
+url = "https://huggingface.co/datasets/databricks/databricks-dolly-15k"
+licence = "CC-BY-SA-3.0"
+licence_url = "https://creativecommons.org/licenses/by-sa/3.0/"
+# data rule 2: written by Databricks employees, not model output.
+provenance = "human-written instruction/response pairs by Databricks employees; not model output"
+eval_fraction = 0.1
+split_seed = 1234
+
+[lora]
+r = 16
+alpha = 32
+dropout = 0.05
+target_modules = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+
+[train]
+max_seq_len = 1024
+# 16 sequences per optimizer step, as the first job's 4 x 4; one at a time keeps the activations small.
+micro_batch = 1
+grad_accum = 16
+gradient_checkpointing = true
+optimizer = "adamw"
+lr = 2e-4
+weight_decay = 0.0
+schedule = "cosine"
+warmup_ratio = 0.03
+epochs = 1
+max_grad_norm = 1.0
+seed = 1234
+deterministic = true
+cublas_workspace_config = ":4096:8"
+# Cross-entropy over 1024 positions at a time: with a 262k vocabulary the full fp32 logits are the largest term.
+loss_chunk_tokens = 1024
+
+[checkpoint]
+every_steps = 100
+# A checkpoint every 10 min of wall clock: a kill loses at most that.
+every_minutes = 10
+# One launch runs the whole epoch: a launch costs ~45-57 min before step 1 on the testbed's node and a session cannot
+# resume another's run, so 40-min chunks (~145 steps at 16.5 s) never reach 844 in 8 h. 844 x 16.54 s = 3.9 h,
+# plus load and the two evals (testbed, Nov 2026). The launcher passes the same value (--max-minutes 270).
+chunk_minutes = 270
+keep_local = 2
+hub_repo = "futuros/clara"
+
+[memory]
+limit_gib = 36.0
+
+[dry_run]
+hidden_size = 64
+intermediate_size = 128
+num_hidden_layers = 2
+num_attention_heads = 4
+num_key_value_heads = 2
+head_dim = 16
+records = 3200
+max_seq_len = 64
+interrupt_at_step = 150

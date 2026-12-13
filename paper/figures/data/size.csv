@@ -1,0 +1,6 @@
+label,value,lo,hi,table,claim,series,group,x,x_table
+Qwen3.5-4B,0.877,0.837,0.913,tab:eval-frontier,C45,qwen,"Qwen3.5 and Gemma 4\\gov-sft-v2, lr $2\times10^{-4}$",4.21,tab:model-sizes
+Gemma 4 E4B,0.790,0.743,0.837,tab:eval-frontier,C44,gemma,"Qwen3.5 and Gemma 4\\gov-sft-v2, lr $2\times10^{-4}$",7.94,tab:model-sizes
+Qwen3.5-9B,0.880,0.840,0.917,tab:eval-frontier,C14,qwen,"Qwen3.5 and Gemma 4\\gov-sft-v2, lr $2\times10^{-4}$",8.95,tab:model-sizes
+E4B,0.807,0.763,0.850,tab:eval-frontier-v1,C34,gemma,"Gemma 4\\gov-sft-v1, lr $1\times10^{-4}$",7.94,tab:model-sizes
+12B,0.777,0.730,0.823,tab:claims,C34,gemma,"Gemma 4\\gov-sft-v1, lr $1\times10^{-4}$",12,tab:model-sizes

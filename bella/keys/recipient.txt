@@ -1,0 +1,3 @@
+# the operator host age recipient (X25519 public key). Every bella output is encrypted to it; its identity stays
+# in KEYDIR/age-identity.txt on the operator host and never leaves it. See README.md here.
+age1nuhvx7armrs73aqgllleanmmkel34mwg4rf4czzdyzfrznndzv3qxqkr97

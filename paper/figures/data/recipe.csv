@@ -1,0 +1,11 @@
+label,value,lo,hi,table,claim,series,group,x,x_table
+"lr $1\times10^{-4}$\\v2 data\\earlier tools",0.813,0.767,0.857,tab:eval-qwen,C36,all,,,
+"lr $2\times10^{-4}$\\v2 data\\earlier tools",0.843,0.800,0.883,tab:claims,C36,all,,,
+"lr $2\times10^{-4}$\\v2 data\\earlier tools",0.214,,,tab:claims,C42,appraisal,,,
+"lr $2\times10^{-4}$\\v2 data\\earlier tools",0.154,,,tab:claims,C42,fiscal,,,
+"lr $2\times10^{-4}$\\v2 data\\every tool",0.880,0.840,0.917,tab:eval-qwen,C14,all,,,
+"lr $2\times10^{-4}$\\v2 data\\every tool",0.214,,,tab:eval-v3,C42,appraisal,,,
+"lr $2\times10^{-4}$\\v2 data\\every tool",0.692,,,tab:eval-v3,C42,fiscal,,,
+"lr $2\times10^{-4}$\\v3 data\\every tool",0.910,0.877,0.940,tab:eval-v3,C46,all,,,
+"lr $2\times10^{-4}$\\v3 data\\every tool",0.857,,,tab:eval-v3,C46,appraisal,,,
+"lr $2\times10^{-4}$\\v3 data\\every tool",0.462,,,tab:eval-v3,C46,fiscal,,,

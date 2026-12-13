@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "clara.core.microsim.result/0",
+  "title": "Static tax-transfer microsimulation",
+  "description": "Exact baseline, reform and reform-minus-baseline accounts. Rational fields are exact; canonical JSON writes a terminating decimal when the denominator is 2^a*5^b and p/q otherwise. output_sha256 is the SHA-256 of the RFC 8785 canonical bytes of this document without output_sha256; certificate_sha256 that of the certificate object. The Gini uses the sorted weighted formula named in the certificate; the verifier recomputes it as the weighted mean absolute difference. population_unit records whether the Gini, FGT and decile weights are per person (weight times members, the default) or per household. Fiscal cost always uses the sampling weight.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "problem_class", "input_sha256", "poverty_line", "population_unit", "baseline", "reform",
+               "difference", "certificate", "certificate_sha256", "output_sha256"],
+  "properties": {
+    "schema_version": {"const": "clara.core.microsim.result/0"},
+    "problem_class": {"const": "microsim"},
+    "input_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "sha256 of the canonical input JSON"},
+    "poverty_line": {"$ref": "#/$defs/number"},
+    "population_unit": {"enum": ["person", "household"], "description": "person weights the Gini, FGT and deciles by sampling weight times members; household uses the sampling weight. Copied from the input, where an omission means person."},
+    "baseline": {"$ref": "#/$defs/policy"},
+    "reform": {"$ref": "#/$defs/policy"},
+    "difference": {"$ref": "#/$defs/difference"},
+    "certificate": {"$ref": "#/$defs/certificate"},
+    "certificate_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "output_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  },
+  "$defs": {
+    "number": {"type": "string", "pattern": "^-?[0-9]+((\\.[0-9]+)|(/[0-9]+))?$"},
+    "integer": {"type": "string", "pattern": "^-?[0-9]+$"},
+    "nullable_number": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/number"}]},
+    "transfer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "amount"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "amount": {"$ref": "#/$defs/number"}
+      }
+    },
+    "account": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "weight", "members", "market_income", "taxable_income", "income_tax", "transfers",
+                   "transfer_total", "vat", "disposable", "per_capita"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "weight": {"$ref": "#/$defs/number"},
+        "members": {"$ref": "#/$defs/integer"},
+        "market_income": {"$ref": "#/$defs/number", "description": "household total, after applying income_unit"},
+        "taxable_income": {"$ref": "#/$defs/number"},
+        "income_tax": {"$ref": "#/$defs/number"},
+        "transfers": {"type": "array", "items": {"$ref": "#/$defs/transfer"}},
+        "transfer_total": {"$ref": "#/$defs/number"},
+        "vat": {"$ref": "#/$defs/number"},
+        "disposable": {"$ref": "#/$defs/number"},
+        "per_capita": {"$ref": "#/$defs/number"}
+      }
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "disposable", "per_capita"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "disposable": {"$ref": "#/$defs/number", "description": "reform disposable minus baseline disposable"},
+        "per_capita": {"$ref": "#/$defs/number"}
+      }
+    },
+    "decile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["decile", "weight", "households", "mean_gain", "net_transfer", "share"],
+      "properties": {
+        "decile": {"$ref": "#/$defs/integer", "description": "1 is the poorest tenth of the baseline ranking, 10 the richest"},
+        "weight": {"$ref": "#/$defs/number"},
+        "households": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "mean_gain": {"$ref": "#/$defs/nullable_number", "description": "weighted mean of the net transfer; null when the decile has no weight"},
+        "net_transfer": {"$ref": "#/$defs/number", "description": "weighted sum of the gain. For a policy the gain is disposable minus market income; for the difference it is the change in disposable income"},
+        "share": {"$ref": "#/$defs/nullable_number", "description": "net_transfer over the population total; 0 when both are zero; null when the total is zero and the decile is not"}
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fiscal_cost", "gini", "fgt0", "fgt1", "households", "deciles"],
+      "properties": {
+        "fiscal_cost": {"$ref": "#/$defs/number"},
+        "gini": {"$ref": "#/$defs/nullable_number"},
+        "fgt0": {"$ref": "#/$defs/number"},
+        "fgt1": {"$ref": "#/$defs/number"},
+        "households": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/account"}},
+        "deciles": {"type": "array", "minItems": 10, "maxItems": 10, "items": {"$ref": "#/$defs/decile"}}
+      }
+    },
+    "difference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fiscal_cost", "gini", "fgt0", "fgt1", "households", "deciles"],
+      "properties": {
+        "fiscal_cost": {"$ref": "#/$defs/number"},
+        "gini": {"$ref": "#/$defs/nullable_number"},
+        "fgt0": {"$ref": "#/$defs/number"},
+        "fgt1": {"$ref": "#/$defs/number"},
+        "households": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/change"}},
+        "deciles": {"type": "array", "minItems": 10, "maxItems": 10, "items": {"$ref": "#/$defs/decile"}}
+      }
+    },
+    "certificate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "verified", "reason", "model", "difference", "gini", "poverty", "deciles", "fiscal_cost", "vat"],
+      "properties": {
+        "method": {"const": "exact"},
+        "verified": {"const": true},
+        "reason": {"type": "null"},
+        "model": {"const": "static tax-transfer microsimulation; no behavioural response; first-round incidence"},
+        "difference": {"const": "reform minus baseline"},
+        "gini": {"const": "sum_i w_i*y_i*(2*W_i - w_i)/(W*Q) - 1 on per-capita disposable income sorted ascending, ties by id; w_i is weight times members when population_unit is person, and weight when it is household; 0 when every y is equal; null when Q = 0 and they are not"},
+        "poverty": {"const": "FGT0 is the weighted share with per-capita disposable strictly below poverty_line; FGT1 is the weighted mean of max(0, (poverty_line - y)/poverty_line); w_i is weight times members when population_unit is person, and weight when it is household"},
+        "deciles": {"const": "deciles of baseline per-capita disposable income, ties by id, poorest first; a household lies wholly in the decile that contains the midpoint of its weight interval; w_i is weight times members when population_unit is person, and weight when it is household"},
+        "fiscal_cost": {"const": "weight times (income_tax + vat - transfers), summed: revenue minus transfer spending; the sampling weight, not multiplied by members"},
+        "vat": {"const": "vat_rate * vat_consumption_share * max(market income - income_tax + transfers, 0)"}
+      }
+    }
+  }
+}

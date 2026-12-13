@@ -1,0 +1,58 @@
+% outline: Code, data and model availability
+\section*{Code, data and model availability}
+
+At the time of writing none of the artefacts below is public. They are to be released with this preprint, and every
+location not yet fixed is marked in the text.
+
+% claim C1
+% claim C7
+% claim C17
+% claim C28
+\paragraph{Code.}
+The repository holds the deterministic core with its LP/MILP certificates and independent checker
+(\path{core/}), the receipt library with a verifier that shares no code with it (\path{receipts/}), CKKS
+aggregates and encrypted inference (\path{fhe/}), two-party inference of the same MLP (\path{mpc/twopc/}), the
+FlashProve port to the A100 (\path{mpc/flashprove/}, a patch on the Apache-2.0 upstream, to ship with upstream's
+licence and notice), the evaluation and scoring code (\path{evals/}), the data builders (\path{training/}), the
+testbed job scripts and the job configuration of every testbed run (\path{bella/}), and these sources with
+the claims table and the number and style checks (\path{paper/}). Licence: Apache-2.0.
+Location: \textbf{[URL at release]}. The driver script that names the testbed's host and our account
+on it is withheld, as are the loaders and data of evaluations this paper does not report.
+
+% claim C22
+% claim C32
+\paragraph{Benchmark and data.}
+The released benchmark is the three held-out splits (unseen phrasings, unseen countries, unseen years) of the
+governance set, in Spanish, English and Portuguese, in the three versions the paper evaluates: gov-sft-v1,
+gov-sft-v2, which holds the 300 headline items, and gov-sft-v3. Our code wrote every item from 15 World Bank
+WDI/WGI series, licensed CC BY 4.0, and V-Dem v16, licensed CC BY-SA 4.0; each item lists every licence of its
+text, and because the items adapt V-Dem the files are CC BY-SA 4.0 as a whole and are to carry the V-Dem citation
+and the World Bank attribution. The datasheet is \path{training/DATASHEET.md}. The earlier cited-accuracy bench in
+\path{evals/bench}, built from WDI only, is CC BY 4.0 under the World Bank's additional terms. Location:
+\textbf{[URL at release]}.
+
+% claim C14
+% claim C45
+% claim C46
+\paragraph{Adapters.}
+The LoRA adapters are the Qwen3.5-9B adapters trained on gov-sft-v2 at both learning rates and on gov-sft-v3, the
+Qwen3.5-4B adapter, and the Gemma~4 adapters of \S\ref{sec:model}. Trained on CC BY-SA 4.0 files, each adapter is to
+be released under CC BY-SA 4.0 with the V-Dem attribution, on the conservative reading of \S\ref{sec:ethics}, and
+to ship with its base model's Apache-2.0 licence beside those terms. The Gemma~4 adapters wait on a check that no
+use policy beyond Apache-2.0 binds their pinned base revisions. The two adapters trained on databricks-dolly-15k
+were tests of the training machinery made before the governance set and are not released. Model cards for the
+adapters are not yet written.
+
+% claim C30
+\paragraph{Where the files are now.}
+Until release, the held-out splits and the adapters sit in a private Hugging Face repository. The adapters are
+there as the age ciphertext sealed on the testbed and are decrypted only on our server. Each evaluation job in
+\path{bella/jobs/} pins its item files and its adapter by repository revision and sha256, so a released copy can be
+checked byte for byte against the files the testbed runs of \S\ref{sec:evaluation} read.
+
+% claim C33
+\paragraph{Not released.}
+The transcripts of the frontier baselines (Claude Opus, Grok, and the open-weight models served through a
+zero-data-retention route) were scored and are not released; this paper reports their scores only. Testbed
+transcripts and run records stay sealed, and the paper reports what they record. Signing keys and the server's
+decryption identity stay on our server.

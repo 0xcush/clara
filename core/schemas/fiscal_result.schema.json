@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "clara.core.fiscal.result/0",
+  "title": "Fiscal and public-debt projection",
+  "description": "Exact debt path under d_t = d_{t-1}*(1+i_t)/((1+pi_t)*(1+g_t)) - pb_t + sfa_t. Rational fields are exact; canonical JSON writes a terminating decimal when the denominator is 2^a*5^b and p/q otherwise. The five contributions sum to change. output_sha256 is the SHA-256 of the RFC 8785 canonical bytes of this document without output_sha256; certificate_sha256 that of the certificate object.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "problem_class", "input_sha256", "initial", "years", "peak", "scenarios",
+               "certificate", "certificate_sha256", "output_sha256"],
+  "properties": {
+    "schema_version": {"const": "clara.core.fiscal.result/0"},
+    "problem_class": {"const": "fiscal"},
+    "input_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "sha256 of the canonical input JSON"},
+    "initial": {"$ref": "#/$defs/point"},
+    "years": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/year"},
+      "description": "baseline projection, one row per input year"
+    },
+    "peak": {"$ref": "#/$defs/point", "description": "baseline peak: earliest year of maximum debt over the initial stock and the projection"},
+    "scenarios": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {"$ref": "#/$defs/scenario"},
+      "description": "baseline, growth, interest, primary_balance, combined, in that order"
+    },
+    "certificate": {"$ref": "#/$defs/certificate"},
+    "certificate_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "output_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  },
+  "$defs": {
+    "number": {"type": "string", "pattern": "^-?[0-9]+((\\.[0-9]+)|(/[0-9]+))?$"},
+    "integer": {"type": "string", "pattern": "^-?[0-9]+$"},
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["year", "debt"],
+      "properties": {
+        "year": {"$ref": "#/$defs/integer"},
+        "debt": {"$ref": "#/$defs/number"}
+      }
+    },
+    "contributions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["interest", "growth", "inflation", "primary_balance", "sfa"],
+      "properties": {
+        "interest": {"$ref": "#/$defs/number"},
+        "growth": {"$ref": "#/$defs/number"},
+        "inflation": {"$ref": "#/$defs/number"},
+        "primary_balance": {"$ref": "#/$defs/number"},
+        "sfa": {"$ref": "#/$defs/number"}
+      }
+    },
+    "year": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["year", "debt_previous", "debt", "change", "stabilising_primary_balance", "contributions"],
+      "properties": {
+        "year": {"$ref": "#/$defs/integer"},
+        "debt_previous": {"$ref": "#/$defs/number"},
+        "debt": {"$ref": "#/$defs/number"},
+        "change": {"$ref": "#/$defs/number"},
+        "stabilising_primary_balance": {"$ref": "#/$defs/number", "description": "primary balance that holds debt at debt_previous"},
+        "contributions": {"$ref": "#/$defs/contributions"}
+      }
+    },
+    "scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "shocks", "path", "peak"],
+      "properties": {
+        "name": {"enum": ["baseline", "growth", "interest", "primary_balance", "combined"]},
+        "shocks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["growth", "interest", "primary_balance"],
+          "properties": {
+            "growth": {"$ref": "#/$defs/number", "description": "0 when this scenario does not apply the growth shock"},
+            "interest": {"$ref": "#/$defs/number"},
+            "primary_balance": {"$ref": "#/$defs/number"}
+          }
+        },
+        "path": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/point"}},
+        "peak": {"$ref": "#/$defs/point"}
+      }
+    },
+    "certificate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "verified", "reason", "identity", "shock_application"],
+      "properties": {
+        "method": {"const": "exact"},
+        "verified": {"const": true},
+        "reason": {"type": "null"},
+        "identity": {"const": "d_t = d_{t-1}*(1+i_t)/((1+pi_t)*(1+g_t)) - pb_t + sfa_t"},
+        "shock_application": {"const": "additive on every projection year"}
+      }
+    }
+  }
+}

@@ -1,0 +1,123 @@
+# Integer-replay fidelity (training/INTMODEL.md) on google/gemma-4-12B-it: how often the integer model of
+# training/clara_train/intmodel picks another greedy token than the bf16 model, per position, on the governance eval's
+# tools-base first-turn prompts and the bf16 model's own greedy replies, at each [fidelity] widths pair; and the integer
+# prefill's cost next to bf16. fidelity_job.py, reached through run.sh's lora stage (lora_smoke.py hands a [fidelity]
+# config to it):
+#
+#   bash bella/run.sh lora --config bella/jobs/fidelity-gemma-4-12b.toml --max-minutes 270 --assistant-disabled-confirmed
+#
+# [model], [items] (but max_items_per_split and the shot pool, which this job has no use for) and [snapshot] are
+# eval-gemma-4-12b-gov.toml's, and [fidelity] template_key, format and enums its [eval] values
+# (tests/test_fidelity_job.py holds them equal): the same pinned base model, the same held-out splits and sample rule,
+# the same rendering. No adapter. No job key of its own (bound_recipient = false): outputs are sealed to the operator host
+# recipient and the job key pasted for the session; a resume in a later session needs the same key.
+#
+# Licence: the model is Apache-2.0, ungated. Items are training/'s own synthetic held-out splits over World Bank WGI
+# (CC-BY-4.0) and V-Dem v16 (CC-BY-SA-4.0); the rows carry their token ids, so the outputs are labelled CC-BY-SA-4.0.
+# They stay age-encrypted and private.
+
+[job]
+name = "fidelity-gemma-4-12b"
+allowed_models = ["google/gemma-4-12B-it"]
+bound_recipient = false
+
+[model]
+id = "google/gemma-4-12B-it"
+revision = "43c9d014b231474fa7212dbb48a762566c2b255d"
+url = "https://huggingface.co/google/gemma-4-12B-it"
+licence = "Apache-2.0; the adapter is a Derivative Work"
+licence_name = "Apache-2.0"
+licence_url = "https://ai.google.dev/gemma/docs/gemma_4_license"
+prohibited_use_url = ""
+terms_accepted = ""
+gated = false
+token_env = "HF_TOKEN"
+dtype = "bfloat16"
+attn_implementation = "eager"
+
+[items]
+# training/'s held-out splits of the gov-sft-v1 build (sft-gemma-4-12b-gov.toml [data], the E4B job's too: main 2851082,
+# seed 20261107), json-tools/1 item files as build.py writes them (--max-items 5000: 1,000 per split, none private),
+# uploaded to the private checkpoint repo by the maintainer under data/gov-sft-v1/. Never an evals/ gold set or the
+# real-question private set (data rules 1 and 4): a row flagged private refuses the job.
+# This revision's splits were rebuilt from training/ at 819e3ab, seed 20261107, --max-items 5000, sources
+# wb,vdem: 1,000 items per split, every item's `licences` = [CC-BY-4.0, CC-BY-SA-4.0] (the licences of its text) and
+# `item_licences` its own. Only `licences` and `item_licences` differ from revision b267343e, checked item by item;
+# that revision's rows carried `licences: []` and check_rows refused them (testbed, Nov 2026).
+repo_type = "model"
+id = "futuros/clara"
+revision = "500f2998db272d659fdbac34b64c387b94d047f5"
+url = "https://huggingface.co/futuros/clara"
+licence = "CC-BY-SA-4.0 (V-Dem v16 items) and CC-BY-4.0 (World Bank items)"
+licence_url = "https://creativecommons.org/licenses/by-sa/4.0/"
+provenance = "synthetic by our own code (training/) from World Bank WGI (CC BY-4.0) and V-Dem v16 (CC BY-SA-4.0); not model output"
+allowed_licences = ["CC-BY-4.0", "CC-BY-SA-4.0"]
+# The eval's stratified sample rule and seed at N = 34 per split, about 100 items per model (eval_job.stratified_sample).
+max_items_per_split = 34
+sample = "stratified"
+sample_seed = 20261109
+
+[items.split.test-template]
+file = "data/gov-sft-v1/test-template.jsonl"
+sha256 = "76a941cc46cf732853a6aa57e320331e5c9f4ff88d46041ba56051696876352d"
+
+[items.split.test-country]
+file = "data/gov-sft-v1/test-country.jsonl"
+sha256 = "6362c3de235a7eb2126a44a5bbb72ded4b5aaeb1f969dbb55cb2113371ba859d"
+
+[items.split.test-year]
+file = "data/gov-sft-v1/test-year.jsonl"
+sha256 = "e2c0c4c9a3da730d9dd94c1f45676af90ab2ef322b7ba54de78334ec93faff1f"
+
+[snapshot]
+# The manifests in evalpack/ (training/sources/). Files restore from [items] repo under data/<prefix>/ at
+# [snapshot] revision (not [items] revision, which holds the splits, not these files), each written only when its
+# bytes hash to the pin, into the local cache outside the synced tree. On the testbed (Nov 2026), with
+# source = "urls": `eval: snapshot: 8 of the wb files did not restore at their pinned sha256 (refuse:eval-config)`
+# before any item; from the operator host at 04:35Z the World Bank API returned 502 or empty bodies for 33 of the 47 pinned
+# URLs,outage on their side, not changed data. The pinned files (47 wb + 1 vdem; every sha256 checked against both
+# manifests) sit on futuros/clara at this revision under data/gov-snapshot-v1/{wb,vdem}/snapshot/<manifest path>.
+# The global fingerprint hashes [snapshot] in its urls form (source = "urls", no prefix or revision), so it equals
+# the urls-started run's and a hub resume keeps finished conditions; manifests and seed still refuse a mismatch.
+manifest = "training/sources/manifest.json"
+vdem_manifest = "training/sources/vdem_manifest.json"
+source = "repo"
+prefix = "gov-snapshot-v1"
+revision = "3a6b8383157266602739d5be5bc6ec6c78ef80bf"
+# The build's seed: it draws the training mask, so the items' snapshot roots are this view's.
+seed = 20261107
+
+[fidelity]
+# The eval's rendering: [eval] format, template_key and enums of eval-gemma-4-12b-gov.toml, its tools-base condition
+# (tool declarations, zero-shot), first turn only.
+format = "gemma4-it"
+template_key = "gemma-4-12B-it"
+enums = "scope"
+condition = "tools-base"
+# Greedy reply length after the prompt; every prompt and reply position is compared.
+reply_tokens = 256
+# The integer model's site exponents come from the float64 mirror over the first N items' prompts (in run order).
+calibration_items = 4
+# [weight_bits, act_bits] per integer model: weights per row with integer scales, residual 24 and logits 24 bits.
+widths = [[8, 12], [8, 16]]
+# The determinism probe: the first item's first N tokens on torch-CPU and on CUDA.
+probe_tokens = 64
+# Prompt plus reply above this is skipped and listed in the summary; the memory estimate is taken here.
+# (assumed) the tools-base prompts are under ~3,800 tokens (the SFT jobs' max_seq_len is 3584 for whole conversations).
+max_tokens = 4096
+checkpoint_items = 10
+checkpoint_minutes = 5.0
+
+[checkpoint]
+chunk_minutes = 270
+hub_repo = "futuros/clara"
+keep_local = 2
+
+[memory]
+# fidelity_job.memory_estimate at max_tokens (a100_check.job_from_config prints the same figure).
+limit_gib = 36.0
+
+[dry_run]
+reply_tokens = 8
+items_per_split = 2
+pattern = "12b"

@@ -1,0 +1,84 @@
+% outline: Abstract
+\begin{abstract}
+% claim C2
+% claim C7
+% claim C14
+% claim C33
+% claim C45
+% claim C46
+% claim C28
+% claim C29
+% claim C18
+% claim C30
+A budget or investment answer can be audited only if each of its figures can be recomputed and each of its claims
+traced to a source. We trained a small open language model that writes no figure of its own: it plans typed tool
+calls over a content-addressed snapshot of open World Bank and V-Dem data and cites what the calls returned. Budget
+allocations, project appraisals and fiscal and policy simulations came from a deterministic core; changes, growth
+rates, rankings and gaps to the best value among the countries came from exact arithmetic over looked-up values.
+Each LP optimum carried a certificate checked in exact rational arithmetic, and each answer a signed receipt
+binding the question, sources, model, code and core outputs, checked by a verifier that shares no code with the
+producer. Qwen3.5-9B was fine-tuned with LoRA on questions our own code wrote, in Spanish, English and Portuguese
+over 33 Latin American and Caribbean countries, on the shared public A100 testbed of RedCLARA and CEDIA, and every
+testbed output came back as age-encrypted files. On 300 held-out items the adapter reached 0.880 strict accuracy,
+95\% interval [0.840, 0.917] (every gold figure; citations scored separately), against 0.597 for its base model
+given nine examples. With the same tools and examples, Claude Opus and Grok 4.7 scored 0.893 and 0.857. The
+interval of each paired difference included zero, so the test detected no difference and does not establish
+equivalence; the adapter led on the nine question families that had an example and trailed on the three that had none. Without
+examples the two frontier models scored 0.760 and 0.733. Qwen3.5-4B, trained the same way, scored 0.877. On our
+own server's CPU, CKKS inference of a 2,410-parameter MLP kept the 0.963 accuracy of its polynomial version on 512
+inputs, with the key holder and the evaluator in one process. Two-party inference of the same MLP agreed with it on
+every input at 1.20\,ms per input, measured over loopback with semi-honest parties and a trusted dealer, which says
+nothing about a wide-area network. The questions are generated from templates. Rewriting the appraisal targets in
+the form the questions use lifted project appraisal from 3 to 12 of 14 items and overall strict accuracy to 0.910,
+a gain over the earlier adapter whose interval includes zero; the same adapter then wrote the fiscal balance as a
+fraction where the tool takes percent of GDP in 5 of 13 fiscal items, and the core certified projections of the
+wrong balance.
+\keywords{tool calling; LoRA; linear-programming certificates; signed answer receipts; CKKS; two-party
+  computation; public budgeting; Latin America}
+\end{abstract}
+
+% lang: es
+\renewcommand{\abstractname}{Resumen}
+\begin{abstract}
+% claim C2
+% claim C7
+% claim C14
+% claim C33
+% claim C45
+% claim C46
+% claim C28
+% claim C29
+% claim C18
+% claim C30
+Una cifra de presupuesto o de inversión pública solo puede auditarse si es posible recalcularla, y una afirmación,
+si es posible rastrearla hasta su fuente. Con ese criterio se entrenó un modelo de lenguaje pequeño, de pesos
+abiertos, que no escribe cifras propias: planifica llamadas tipadas a herramientas sobre una instantánea de datos
+abiertos del Banco Mundial y de V-Dem, direccionada por contenido, y cita lo que esas llamadas devolvieron. Las
+asignaciones presupuestarias, la evaluación de proyectos y las simulaciones fiscales y de política salieron de un
+núcleo determinista; las variaciones, las tasas de crecimiento, los ordenamientos y las brechas respecto del mejor
+valor entre los países, de aritmética exacta sobre los valores consultados. Cada óptimo de programación lineal
+llevó un certificado verificado en aritmética racional exacta, y cada respuesta, un comprobante firmado que vincula
+la pregunta, las fuentes, el modelo, el código y las salidas del núcleo, y que comprueba un verificador sin código
+en común con el emisor. El ajuste fino de Qwen3.5-9B con LoRA se hizo sobre preguntas que escribió nuestro propio
+código, en español, inglés y portugués y sobre 33 países de América Latina y el Caribe, en el banco de pruebas
+público de RedCLARA y CEDIA, con GPU A100 compartidas, y todo lo que los
+trabajos produjeron allí volvió en archivos cifrados con age.
+En 300 ítems reservados para la prueba, el adaptador alcanzó una exactitud estricta de 0.880, con intervalo de
+confianza del 95\,\% [0.840, 0.917] (se exigen todas las cifras de la respuesta de referencia y las citas se
+puntúan aparte), frente a 0.597 del modelo base con nueve ejemplos. Con las mismas herramientas y ejemplos, Claude
+Opus y Grok 4.7 obtuvieron 0.893 y 0.857. El intervalo de cada diferencia emparejada contuvo el cero: la prueba no
+detectó diferencia alguna y tampoco demuestra equivalencia. El adaptador quedó por delante en las nueve familias de
+preguntas que tenían un ejemplo y por detrás en las tres que no lo tenían. Sin ejemplos, Opus y Grok obtuvieron
+0.760 y 0.733. Qwen3.5-4B, entrenado con la misma receta, obtuvo 0.877. En la CPU de nuestro propio servidor, la
+inferencia CKKS de un MLP de 2410 parámetros conservó la exactitud de 0.963 de su versión polinómica en 512
+entradas, con el titular de la clave y el evaluador en un mismo proceso. La inferencia entre dos participantes del
+mismo MLP coincidió con ella en todas las entradas, a 1.20\,ms por entrada, medida en una sola máquina (loopback),
+con participantes semihonestos y un tercero de confianza que reparte las tripletas de Beaver; esa cifra no dice
+nada del costo en una red de área amplia. Las preguntas se generan a partir de plantillas. Cuando los objetivos de
+evaluación de proyectos se reescribieron en la forma en que los plantean las preguntas, esa familia pasó de 3 a 12
+de 14 ítems y la exactitud estricta global subió a 0.910, una ganancia sobre el adaptador anterior cuyo intervalo
+contiene el cero. El mismo adaptador empezó entonces a escribir el saldo fiscal como fracción donde la herramienta
+pide porcentaje del PIB, en 5 de 13 ítems fiscales, y el núcleo certificó proyecciones de un saldo equivocado.
+\keywords[Palabras clave]{llamadas a herramientas; LoRA; certificados de programación lineal; comprobantes
+  firmados; CKKS; computación entre dos partes; presupuesto público; América Latina}
+\end{abstract}

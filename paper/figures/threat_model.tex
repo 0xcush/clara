@@ -1,0 +1,101 @@
+% F4: confidentiality settings, one column each; rows follow Table tab:enc-holders
+% (paper/sections/05-encrypted.tex), assumptions from claims C18, C26, C31 (paper/CLAIMS.md),
+% mpc/THREAT_MODEL.md, fhe/README.md and bella/THREAT_MODEL.md.
+% Bare tikzpicture; libraries: positioning, arrows.meta, fit, backgrounds, calc.
+\begin{tikzpicture}[
+    font=\footnotesize,
+    >={Stealth[length=4pt,width=3.5pt]},
+    nohyph/.style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000\strut}},
+    cell/.style={nohyph, anchor=north west, text width=3.3cm, align=flush left, inner sep=1pt},
+    rowhead/.style={nohyph, anchor=north west, text width=1.75cm, align=flush left, inner sep=1pt},
+    colhead/.style={anchor=south west, inner sep=1pt, font=\footnotesize\bfseries},
+    party/.style={draw, rounded corners=1pt, align=center, inner sep=2pt, minimum height=6mm},
+    keyholder/.style={party, draw=claraaccent, line width=0.9pt},
+    rule/.style={black!35, line width=0.4pt},
+    note/.style={inner sep=1pt, align=center},
+  ]
+  \definecolor{claraaccent}{RGB}{31,94,140}
+  % Column left edges and width; \re is the right end of the rules.
+  \def\ca{1.95} \def\cb{5.5} \def\cc{9.05} \def\cd{12.6} \def\w{3.4}
+  \def\re{16.0}
+  \def\gap{0.08}
+
+  \node[colhead] at (\ca,8.55) {Plaintext (testbed)};
+  \node[colhead] at (\cb,8.55) {CKKS};
+  \node[colhead] at (\cc,8.55) {2PC};
+  \node[colhead] at (\cd,8.55) {Packed outputs};
+  \draw[black!70, line width=0.6pt] (0,8.5) -- (\re,8.5);
+
+  % Parties.
+  \node[rowhead] (h0) at (0,8.35) {Parties};
+  \node[nohyph, text width=1.7cm, align=left, anchor=north west, inner sep=1pt] (key) at (h0.south west)
+    {\tikz\draw[claraaccent, line width=0.9pt, rounded corners=1pt] (0,0) rectangle (0.4,0.2);
+     holds a secret key};
+
+  \node[party] (host) at (\ca+0.5*\w,7.95) {BELLA II node};
+  \node[note, below=1mm of host] (hostn) {weights, inputs in clear;\\testbed administrators can read it};
+
+  \node[keyholder] (own) at (\cb+0.9,7.75) {data\\owner};
+  \node[party] (ev) at (\cb+\w-0.6,7.75) {evaluator\\weights};
+  \draw[->] ([yshift=1.5mm]own.east) -- ([yshift=1.5mm]ev.west);
+  \draw[<-] ([yshift=-1.5mm]own.east) -- ([yshift=-1.5mm]ev.west);
+  \node[note, below=1mm of $(own.south)!0.5!(ev.south)$] (ckn) {ciphertexts both ways};
+
+  \node[party] (dl) at (\cc+0.5*\w,8.1) {dealer};
+  \node[party] (p0) at (\cc+0.55,7.45) {P0};
+  \node[party] (p1) at (\cc+\w-0.55,7.45) {P1};
+  \draw[->] (dl) -- (p0);
+  \draw[->] (dl) -- (p1) node[pos=0.45, above right=0pt, inner sep=1pt] {triples};
+  \draw[<->] (p0) -- (p1);
+  \node[note, below=1mm of $(p0.south)!0.5!(p1.south)$] (mpn) {masked openings};
+
+  \node[keyholder] (nd) at (\cd+0.45,8.0) {node};
+  \node[keyholder] (vps) at (\cd+0.45,7.15) {key host};
+  \draw[->] (nd) -- (vps);
+  \node[note, align=left, anchor=west] (pkn) at ([xshift=2mm]$(nd.east)!0.5!(vps.east)$)
+    {age files via\\remote store,\\Hugging Face};
+
+  \node[fit=(h0)(key)(hostn)(ckn)(mpn)(pkn)(vps), inner sep=0pt] (r0) {};
+
+  % One row: \clararow{name}{previous row}{head}{plaintext}{CKKS}{2PC}{packed}. The next row starts below
+  % the tallest cell.
+  \newcommand{\clararow}[7]{%
+    \draw[rule] ([yshift=-\gap cm]0,0 |- #2.south) -- ([yshift=-\gap cm]\re,0 |- #2.south);
+    \node[rowhead] (#1h) at ([yshift=-2*\gap cm]0,0 |- #2.south) {#3};
+    \node[cell] (#1a) at ([yshift=-2*\gap cm]\ca,0 |- #2.south) {#4};
+    \node[cell] (#1b) at ([yshift=-2*\gap cm]\cb,0 |- #2.south) {#5};
+    \node[cell] (#1c) at ([yshift=-2*\gap cm]\cc,0 |- #2.south) {#6};
+    \node[cell] (#1d) at ([yshift=-2*\gap cm]\cd,0 |- #2.south) {#7};
+    \node[fit=(#1h)(#1a)(#1b)(#1c)(#1d), inner sep=0pt] (#1) {};
+  }
+
+  \clararow{r1}{r0}{Secret key}
+    {none}
+    {data owner: generates keys, encrypts, alone decrypts}
+    {none; Beaver triples from a trusted dealer}
+    {key-host identity; job identity (operator, node tmpfs in session)}
+  \clararow{r2}{r1}{Weights}
+    {host, clear}
+    {evaluator, clear}
+    {P0}
+    {age ciphertext at rest}
+  \clararow{r3}{r2}{Inputs}
+    {host, clear; public or synthetic only}
+    {data owner, encrypted}
+    {P1}
+    {public or synthetic, clear on the node}
+  \clararow{r4}{r3}{Other side sees}
+    {everything}
+    {ciphertexts, evaluation keys, weights}
+    {masked openings, output logits, shapes}
+    {ciphertext and metadata; in a live session, everything}
+  \clararow{r5}{r4}{Label and assumptions}
+    {none; public or synthetic data only}
+    {proven: IND-CPA under decision-RLWE, $N = 2^{14}$, \texttt{tc128}; honest-but-curious;
+     not IND-CPA$^{\mathrm{D}}$}
+    {proven: semi-honest, static, at most one of P0, P1 corrupt, dealer colludes with neither;
+     not audited}
+    {proven for file content under age's assumptions; no sender authentication}
+
+  \draw[black!70, line width=0.6pt] ([yshift=-\gap cm]0,0 |- r5.south) -- ([yshift=-\gap cm]\re,0 |- r5.south);
+\end{tikzpicture}

@@ -1,0 +1,264 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "clara.core.lp.result/2",
+  "title": "Budget allocation LP result with optimality certificate",
+  "description": "Duals are those of the general form min -benefit^T x (A^T y + r = c, y <= 0 on <= rows). Float fields are shortest round-trip decimals of the solver's doubles; rational fields are exact. output_sha256 is the SHA-256 of the RFC 8785 canonical bytes of this document without output_sha256; certificate_sha256 that of the certificate object.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "problem_class", "input_sha256", "solver", "status", "model_status", "sense", "programs",
+               "rows", "x", "objective", "objective_exact", "row_duals", "reduced_costs", "col_basis", "row_basis",
+               "farkas_ray", "certificate", "sensitivity", "solver_ranging", "tradeoff", "certificate_sha256",
+               "output_sha256"],
+  "properties": {
+    "schema_version": {"const": "clara.core.lp.result/2"},
+    "problem_class": {"const": "lp"},
+    "input_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "sha256 of the canonical input JSON"},
+    "solver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "options"],
+      "properties": {
+        "name": {"const": "highs"},
+        "version": {"type": "string"},
+        "options": {"type": "object", "additionalProperties": {"type": "string"},
+                    "description": "every option handed to HiGHS, keys prefixed lp. (LP solves) or mip. (MILP solve)"}
+      }
+    },
+    "status": {"enum": ["optimal", "infeasible", "error"]},
+    "model_status": {"type": "string", "description": "HiGHS model status text"},
+    "sense": {"const": "max"},
+    "programs": {"type": "array", "items": {"type": "string"}},
+    "rows": {"type": "array", "items": {"type": "string"}, "description": "budget, then cap:<group> / floor:<group>"},
+    "x": {"$ref": "#/$defs/floats"},
+    "objective": {"oneOf": [{"$ref": "#/$defs/float"}, {"type": "null"}], "description": "benefit at x, exact then rounded once"},
+    "objective_exact": {"oneOf": [{"$ref": "#/$defs/rational"}, {"type": "null"}], "description": "benefit at the exact vertex; set only when the exact check passed"},
+    "row_duals": {"$ref": "#/$defs/floats"},
+    "reduced_costs": {"$ref": "#/$defs/floats"},
+    "col_basis": {"$ref": "#/$defs/basis"},
+    "row_basis": {"$ref": "#/$defs/basis"},
+    "farkas_ray": {"$ref": "#/$defs/floats"},
+    "certificate": {"$ref": "#/$defs/certificate"},
+    "sensitivity": {"oneOf": [{"$ref": "#/$defs/sensitivity"}, {"type": "null"}]},
+    "solver_ranging": {
+      "description": "HiGHS getRanging values as reported (general form; null is infinite)",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["col_cost_dn", "col_cost_up", "row_bound_dn", "row_bound_up"],
+          "properties": {
+            "col_cost_dn": {"$ref": "#/$defs/nullable_floats"},
+            "col_cost_up": {"$ref": "#/$defs/nullable_floats"},
+            "row_bound_dn": {"$ref": "#/$defs/nullable_floats"},
+            "row_bound_up": {"$ref": "#/$defs/nullable_floats"}
+          }
+        },
+        {"type": "null"}
+      ]
+    },
+    "tradeoff": {"oneOf": [{"$ref": "#/$defs/tradeoff"}, {"type": "null"}]},
+    "certificate_sha256": {"$ref": "#/$defs/sha256"},
+    "output_sha256": {"$ref": "#/$defs/sha256"}
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "nullable_floats": {"type": "array", "items": {"oneOf": [{"$ref": "#/$defs/float"}, {"type": "null"}]}},
+    "number": {"description": "exact rational, or a float as reported when the label is solver_reported",
+               "oneOf": [{"$ref": "#/$defs/rational"}, {"$ref": "#/$defs/float"}]},
+    "interval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lo", "hi"],
+      "properties": {"lo": {"oneOf": [{"$ref": "#/$defs/number"}, {"type": "null"}]},
+                     "hi": {"oneOf": [{"$ref": "#/$defs/number"}, {"type": "null"}]}}
+    },
+    "sensitivity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "reason", "shadow_prices", "reduced_costs", "benefit_ranging", "rhs_ranging", "comparison"],
+      "properties": {
+        "label": {"enum": ["exact", "solver_reported"]},
+        "reason": {"type": ["string", "null"]},
+        "shadow_prices": {"type": "array", "items": {"$ref": "#/$defs/number"},
+                          "description": "benefit per unit of each row's limit; for floors per unit of required spend"},
+        "reduced_costs": {"type": "array", "items": {"$ref": "#/$defs/number"}, "description": "max form, -r"},
+        "benefit_ranging": {"oneOf": [{"type": "array", "items": {"$ref": "#/$defs/interval"}}, {"type": "null"}]},
+        "rhs_ranging": {"oneOf": [{"type": "array", "items": {"$ref": "#/$defs/interval"}}, {"type": "null"}]},
+        "comparison": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["tol", "max_deviation", "mismatches", "not_compared", "agrees"],
+              "properties": {
+                "tol": {"$ref": "#/$defs/rational"},
+                "max_deviation": {"$ref": "#/$defs/rational"},
+                "mismatches": {"type": "array", "items": {"type": "string"}},
+                "not_compared": {"type": "array", "items": {"type": "string"},
+                                 "description": "rows with a basic slack, where HiGHS reports a different quantity"},
+                "agrees": {"type": "boolean"}
+              }
+            },
+            {"type": "null"}
+          ]
+        }
+      }
+    },
+    "tradeoff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["points", "breakpoints"],
+      "properties": {
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["budget", "status", "value", "marginal_value", "certificate", "certificate_sha256", "report"],
+            "properties": {
+              "budget": {"$ref": "#/$defs/rational"},
+              "status": {"enum": ["optimal", "infeasible", "error"]},
+              "value": {"oneOf": [{"$ref": "#/$defs/rational"}, {"type": "null"}],
+                        "description": "exact optimum; null unless the exact check passed"},
+              "marginal_value": {"oneOf": [{"$ref": "#/$defs/rational"}, {"type": "null"}],
+                                 "description": "budget-row shadow price of the certified basis"},
+              "certificate": {"type": "object", "required": ["mode", "verified", "reason"]},
+              "certificate_sha256": {"$ref": "#/$defs/sha256"},
+              "report": {"$ref": "#/$defs/report"}
+            }
+          }
+        },
+        "breakpoints": {"$ref": "#/$defs/breakpoints"}
+      }
+    },
+    "breakpoints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "reason", "row", "range", "anchor_budget", "feasible_from", "complete", "verified",
+                   "segments", "breakpoints"],
+      "properties": {
+        "label": {"enum": ["exact_parametric", null]},
+        "reason": {"type": ["string", "null"]},
+        "row": {"const": "budget"},
+        "range": {"$ref": "#/$defs/interval"},
+        "anchor_budget": {"oneOf": [{"$ref": "#/$defs/rational"}, {"type": "null"}]},
+        "feasible_from": {"oneOf": [{"$ref": "#/$defs/rational"}, {"type": "null"}],
+                          "description": "the LP is infeasible for every budget below this"},
+        "complete": {"type": "boolean"},
+        "verified": {"type": "boolean"},
+        "segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to", "value_from", "value_to", "marginal_value", "verified"],
+            "properties": {
+              "from": {"$ref": "#/$defs/rational"},
+              "to": {"$ref": "#/$defs/rational"},
+              "value_from": {"$ref": "#/$defs/rational"},
+              "value_to": {"$ref": "#/$defs/rational"},
+              "marginal_value": {"$ref": "#/$defs/rational"},
+              "verified": {"type": "boolean"}
+            }
+          }
+        },
+        "breakpoints": {"$ref": "#/$defs/rationals"}
+      }
+    },
+    "report": {
+      "type": "object",
+      "description": "a nested solver report; outcome solved | infeasible | error",
+      "required": ["outcome", "x", "row_duals", "reduced_costs", "col_basis", "row_basis", "farkas_ray"],
+      "properties": {
+        "outcome": {"enum": ["solved", "infeasible", "error"]},
+        "model_status": {"type": "string"},
+        "x": {"$ref": "#/$defs/floats"},
+        "row_duals": {"$ref": "#/$defs/floats"},
+        "reduced_costs": {"$ref": "#/$defs/floats"},
+        "col_basis": {"$ref": "#/$defs/basis"},
+        "row_basis": {"$ref": "#/$defs/basis"},
+        "farkas_ray": {"$ref": "#/$defs/floats"}
+      }
+    },
+    "float": {"type": "string", "pattern": "^-?[0-9]+\\.[0-9]+$|^-?[0-9]+$"},
+    "rational": {"type": "string", "pattern": "^-?[0-9]+((\\.[0-9]+)|(/[0-9]+))?$"},
+    "floats": {"oneOf": [{"type": "array", "items": {"$ref": "#/$defs/float"}}, {"type": "null"}]},
+    "rationals": {"type": "array", "items": {"$ref": "#/$defs/rational"}},
+    "basis": {"oneOf": [{"type": "array", "items": {"enum": ["lower", "basic", "upper", "zero", "nonbasic"]}}, {"type": "null"}]},
+    "residuals": {
+      "type": "object",
+      "required": ["primal_violation", "dual_violation", "stationarity_residual", "complementarity",
+                   "primal_objective", "dual_objective", "duality_gap", "passed"],
+      "properties": {
+        "primal_violation": {"$ref": "#/$defs/rational"},
+        "dual_violation": {"$ref": "#/$defs/rational"},
+        "stationarity_residual": {"$ref": "#/$defs/rational"},
+        "complementarity": {"$ref": "#/$defs/rational"},
+        "primal_objective": {"$ref": "#/$defs/rational"},
+        "dual_objective": {"$ref": "#/$defs/rational"},
+        "duality_gap": {"$ref": "#/$defs/rational"},
+        "passed": {"type": "boolean"}
+      }
+    },
+    "certificate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "verified", "reason", "tolerance", "exact", "farkas"],
+      "properties": {
+        "mode": {"enum": ["exact", "tolerance", "unverified"]},
+        "verified": {"type": "boolean"},
+        "reason": {"type": ["string", "null"]},
+        "tolerance": {
+          "oneOf": [
+            {
+              "allOf": [{"$ref": "#/$defs/residuals"}],
+              "required": ["tol", "data_scale", "objective_scale"],
+              "properties": {
+                "tol": {"$ref": "#/$defs/rational"},
+                "data_scale": {"$ref": "#/$defs/rational"},
+                "objective_scale": {"$ref": "#/$defs/rational"}
+              }
+            },
+            {"type": "null"}
+          ]
+        },
+        "exact": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["passed", "reason"],
+              "properties": {
+                "passed": {"type": "boolean"},
+                "reason": {"type": ["string", "null"]},
+                "x": {"$ref": "#/$defs/rationals"},
+                "row_duals": {"$ref": "#/$defs/rationals"},
+                "reduced_costs": {"$ref": "#/$defs/rationals"},
+                "deviation_x": {"$ref": "#/$defs/rational"},
+                "deviation_row_duals": {"$ref": "#/$defs/rational"},
+                "deviation_reduced_costs": {"$ref": "#/$defs/rational"}
+              }
+            },
+            {"type": "null"}
+          ]
+        },
+        "farkas": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["passed", "reason"],
+              "properties": {
+                "passed": {"type": "boolean"},
+                "reason": {"type": ["string", "null"]},
+                "sign_violation": {"$ref": "#/$defs/rational"},
+                "rhs": {"$ref": "#/$defs/rational"},
+                "bound_term": {"$ref": "#/$defs/rational"},
+                "margin": {"$ref": "#/$defs/rational"}
+              }
+            },
+            {"type": "null"}
+          ]
+        }
+      }
+    }
+  }
+}

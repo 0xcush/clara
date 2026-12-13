@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "clara.core.milp.result/2",
+  "title": "Budget allocation MILP result with incumbent and bound certificate",
+  "description": "Values are in maximisation (benefit) form; the certificate keeps the checker's minimisation form. status is proven_optimal only when certified_gap is exactly 0 (proof relaxation) or the exact branch-and-bound completed (proof exact_bb, certified_gap then 0). A completed exact branch-and-bound is a proof in exact arithmetic within exact_limit and node_cap; beyond those limits the answer is HiGHS's plus the LP certificates, and no branch-and-bound proof is claimed. solver_claims are HiGHS's own and unverified. output_sha256 is the SHA-256 of the RFC 8785 canonical bytes of this document without output_sha256; certificate_sha256 that of the certificate object.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "problem_class", "input_sha256", "solver", "status", "proof", "sense", "programs",
+               "kinds", "rows",
+               "solver_termination", "incumbent", "relaxation_report", "fixed_lp_report", "incumbent_value", "x_exact",
+               "relaxation_bound", "relaxation_bound_source", "certified_gap", "solver_claims", "sensitivity",
+               "tradeoff", "certificate", "bb_tree", "bb_tree_sha256", "vipr_sha256", "vipr_check", "vipr_checker",
+               "certificate_sha256", "output_sha256"],
+  "properties": {
+    "schema_version": {"const": "clara.core.milp.result/2"},
+    "problem_class": {"const": "milp"},
+    "input_sha256": {"$ref": "#/$defs/sha256"},
+    "solver": {"$ref": "lp_result.schema.json#/properties/solver"},
+    "status": {"$ref": "#/$defs/status"},
+    "proof": {"$ref": "#/$defs/proof"},
+    "sense": {"const": "max"},
+    "programs": {"type": "array", "items": {"type": "string"}},
+    "kinds": {"type": "array", "items": {"enum": ["continuous", "integer", "binary"]}},
+    "rows": {"type": "array", "items": {"type": "string"}},
+    "solver_termination": {"$ref": "#/$defs/termination"},
+    "incumbent": {"$ref": "lp_result.schema.json#/$defs/floats", "description": "the point HiGHS reported"},
+    "relaxation_report": {"$ref": "lp_result.schema.json#/$defs/report"},
+    "fixed_lp_report": {"oneOf": [{"$ref": "lp_result.schema.json#/$defs/report"}, {"type": "null"}]},
+    "incumbent_value": {"$ref": "#/$defs/nullable_rational", "description": "benefit at x_exact"},
+    "x_exact": {"oneOf": [{"$ref": "lp_result.schema.json#/$defs/rationals"}, {"type": "null"}],
+                "description": "the verified incumbent: snapped integers, continuous part from the exact fixed LP"},
+    "relaxation_bound": {"$ref": "#/$defs/nullable_rational"},
+    "relaxation_bound_source": {"enum": ["exact_relaxation", "safe_dual", null]},
+    "certified_gap": {"$ref": "#/$defs/nullable_rational",
+                      "description": "relaxation_bound - incumbent_value, exact; 0 under proof exact_bb"},
+    "solver_claims": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "bound", "gap", "heuristic_knobs"],
+      "properties": {
+        "label": {"enum": ["unverified", "heuristic, not certified", "solver claim unused; result proven by relaxation",
+                           "solver claim unused; result proven by exact_bb"],
+                  "description": "with mip.time_limit finite or a mip_*_gap nonzero: heuristic, not certified, or solver claim unused; result proven by <proof> when our certificate proves the result; otherwise unverified"},
+        "bound": {"oneOf": [{"$ref": "lp_result.schema.json#/$defs/float"}, {"type": "null"}],
+                  "description": "HiGHS branch-and-bound dual bound"},
+        "gap": {"$ref": "#/$defs/nullable_rational", "description": "bound - incumbent_value, from the double"},
+        "heuristic_knobs": {"type": "array", "items": {"type": "string"},
+                            "description": "recorded mip.time_limit / mip.mip_rel_gap / mip.mip_abs_gap that made the HiGHS solve a heuristic; kept when a certificate proves the result"}
+      }
+    },
+    "vipr_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}],
+                    "description": "SHA-256 of the VIPR 1.1 bytes exported from a completed exact B&B tree"},
+    "vipr_check": {"type": "string",
+                   "description": "passed | failed: <reason> | not run: <why>"},
+    "vipr_checker": {"oneOf": [{"type": "string"}, {"type": "null"}],
+                     "description": "clara_core.milp.vipr_check and/or viprchk@<commit>"},
+    "sensitivity": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["label", "exact", "shadow_prices", "reduced_costs"],
+          "properties": {
+            "label": {"const": "fixed_integer_lp"},
+            "exact": {"type": "boolean"},
+            "shadow_prices": {"type": "array", "items": {"$ref": "lp_result.schema.json#/$defs/number"}},
+            "reduced_costs": {"type": "array", "items": {"$ref": "lp_result.schema.json#/$defs/number"}}
+          }
+        },
+        {"type": "null"}
+      ]
+    },
+    "tradeoff": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["points", "breakpoints"],
+          "properties": {
+            "points": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["budget", "status", "proof", "value", "relaxation_bound", "certified_gap",
+                             "certificate_sha256", "report", "bb_tree", "vipr_sha256", "vipr_check", "vipr_checker"],
+                "properties": {
+                  "budget": {"$ref": "lp_result.schema.json#/$defs/rational"},
+                  "status": {"$ref": "#/$defs/status"},
+                  "proof": {"$ref": "#/$defs/proof"},
+                  "bb_tree": {"$ref": "#/$defs/bb_tree"},
+                  "value": {"$ref": "#/$defs/nullable_rational"},
+                  "relaxation_bound": {"$ref": "#/$defs/nullable_rational"},
+                  "certified_gap": {"$ref": "#/$defs/nullable_rational"},
+                  "certificate_sha256": {"$ref": "#/$defs/sha256"},
+                  "vipr_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+                  "vipr_check": {"type": "string"},
+                  "vipr_checker": {"oneOf": [{"type": "string"}, {"type": "null"}]},
+                  "report": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["solver_termination", "incumbent", "solver_bound", "relaxation_report",
+                                 "fixed_lp_report"],
+                    "properties": {
+                      "solver_termination": {"$ref": "#/$defs/termination"},
+                      "incumbent": {"$ref": "lp_result.schema.json#/$defs/floats"},
+                      "solver_bound": {"oneOf": [{"$ref": "lp_result.schema.json#/$defs/float"}, {"type": "null"}]},
+                      "relaxation_report": {"$ref": "lp_result.schema.json#/$defs/report"},
+                      "fixed_lp_report": {"oneOf": [{"$ref": "lp_result.schema.json#/$defs/report"}, {"type": "null"}]}
+                    }
+                  }
+                }
+              }
+            },
+            "breakpoints": {"$ref": "lp_result.schema.json#/$defs/breakpoints"}
+          }
+        },
+        {"type": "null"}
+      ]
+    },
+    "certificate": {"$ref": "#/$defs/certificate"},
+    "bb_tree": {"$ref": "#/$defs/bb_tree"},
+    "bb_tree_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}],
+                       "description": "SHA-256 of the canonical bytes of bb_tree; also certificate.exact_bb.tree_sha256"},
+    "certificate_sha256": {"$ref": "#/$defs/sha256"},
+    "output_sha256": {"$ref": "#/$defs/sha256"}
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "nullable_rational": {"oneOf": [{"$ref": "lp_result.schema.json#/$defs/rational"}, {"type": "null"}]},
+    "status": {"enum": ["proven_optimal", "measured_gap", "feasible", "infeasible_certified", "infeasible_unverified",
+                        "incumbent_not_optimal", "unverified"]},
+    "proof": {"enum": ["relaxation", "exact_bb", null]},
+    "bb_tree": {"oneOf": [{"$ref": "bb_tree.schema.json"}, {"type": "null"}]},
+    "exact_bb": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "status completed means proven in exact arithmetic within exact_limit, max_integer_columns, node_cap and node_pivot_cap; beyond those limits (skipped) the answer is HiGHS's plus the LP certificates, and no branch-and-bound proof is claimed.",
+      "required": ["enabled", "node_cap", "max_integer_columns", "node_pivot_cap", "status", "reason", "nodes",
+                   "tree_sha256", "best_objective", "best_x"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "node_cap": {"$ref": "lp_result.schema.json#/$defs/rational"},
+        "max_integer_columns": {"$ref": "lp_result.schema.json#/$defs/rational"},
+        "node_pivot_cap": {"$ref": "lp_result.schema.json#/$defs/rational"},
+        "status": {"enum": ["completed", "skipped", "rejected", "not_run", "off"]},
+        "reason": {"type": ["string", "null"]},
+        "nodes": {"$ref": "#/$defs/nullable_rational"},
+        "tree_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "best_objective": {"$ref": "#/$defs/nullable_rational", "description": "min form"},
+        "best_x": {"oneOf": [{"$ref": "lp_result.schema.json#/$defs/rationals"}, {"type": "null"}],
+                   "description": "a strictly better integer point than the solver's, when one was found"}
+      }
+    },
+    "termination": {"enum": ["incumbent", "infeasible", "no_incumbent"]},
+    "certificate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "verified", "proof", "reason", "incumbent", "relaxation", "lower_bound",
+                   "lower_bound_source", "fixed_lp", "certified_gap", "exact_bb"],
+      "properties": {
+        "status": {"$ref": "#/$defs/status"},
+        "verified": {"type": "boolean",
+                     "description": "false for infeasible_unverified, incumbent_not_optimal and unverified"},
+        "proof": {"$ref": "#/$defs/proof"},
+        "exact_bb": {"$ref": "#/$defs/exact_bb"},
+        "reason": {"type": ["string", "null"]},
+        "incumbent": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["passed", "reason", "snap_tol", "snaps", "x", "objective", "primal_violation",
+                           "continuous_source"],
+              "properties": {
+                "passed": {"type": "boolean"},
+                "reason": {"type": ["string", "null"]},
+                "snap_tol": {"$ref": "lp_result.schema.json#/$defs/rational"},
+                "snaps": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["column", "reported", "value"],
+                    "properties": {
+                      "column": {"$ref": "lp_result.schema.json#/$defs/rational"},
+                      "reported": {"$ref": "lp_result.schema.json#/$defs/rational"},
+                      "value": {"$ref": "lp_result.schema.json#/$defs/rational"}
+                    }
+                  }
+                },
+                "x": {"oneOf": [{"$ref": "lp_result.schema.json#/$defs/rationals"}, {"type": "null"}]},
+                "objective": {"$ref": "#/$defs/nullable_rational", "description": "min form"},
+                "primal_violation": {"$ref": "#/$defs/nullable_rational"},
+                "continuous_source": {"enum": ["fixed_lp_exact", "reported", null]}
+              }
+            },
+            {"type": "null"}
+          ]
+        },
+        "relaxation": {"$ref": "lp_result.schema.json#/$defs/certificate"},
+        "lower_bound": {"$ref": "#/$defs/nullable_rational", "description": "min form"},
+        "lower_bound_source": {"enum": ["exact_relaxation", "safe_dual", null]},
+        "fixed_lp": {"oneOf": [{"$ref": "lp_result.schema.json#/$defs/certificate"}, {"type": "null"}]},
+        "certified_gap": {"$ref": "#/$defs/nullable_rational"}
+      }
+    }
+  }
+}

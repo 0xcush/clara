@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using these metadata."
+title: "A tool-grounded small open model for public and investment decisions in Latin America: a certified deterministic core and signed answer receipts"
+type: software
+authors:
+  - family-names: Alburez
+    given-names: Marcus
+    affiliation: Futuros Institute
+license: Apache-2.0
+repository-code: "https://github.com/0xcush/clara"
+url: "https://www.ladp.io/papers/a-small-open-model-for-public-decisions.pdf"

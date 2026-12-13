@@ -1,0 +1,17 @@
+{
+  "schema_version": "clara.core.appraisal/0",
+  "comment": [
+    "Bonner, Social Cost Benefit Analysis and Economic Evaluation (University of Queensland, 2022), chapter 2 example 2.3.",
+    "https://uq.pressbooks.pub/socialcba/chapter/decisions/",
+    "Year 0 investment 1000. Years 1-5: benefit 300, ongoing cost 50. Real discount rate 6%.",
+    "The book reports NPV 53.09, PV benefits 1263.71, PV costs 1210.62, all in dollars rounded to the cent."
+  ],
+  "discount_rate": "0.06",
+  "projects": [
+    {
+      "id": "example-2.3",
+      "benefits": ["0", "300", "300", "300", "300", "300"],
+      "costs": ["1000", "50", "50", "50", "50", "50"]
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+\section{Error analysis}
+\label{sec:error-analysis}
+
+This appendix sorts the strict misses of the headline adapter, Qwen3.5-9B at $2\times10^{-4}$ with every tool
+declared, on the 300 gov-sft-v2 items, by what went wrong and by what each kind of error would mean to someone
+acting on the answer. It uses only counts already in the paper's tables and in the run records; per-family
+counts are $n$ times the strict rate of Table~\ref{tab:app-family-qwen}, and a cause is given only where a
+transcript reading or a subtype table records it.
+
+% claim C14
+% claim C39
+% claim C42
+% claim C44
+% claim C45
+\subsection{Where the 36 misses fall}
+At strict 0.880 the adapter misses 36 of 300 items. Five families have none: abstention (37 items), budget (16),
+change (15), clarify (25) and summary (15). The misses are appraisal 11 of 14, memo 9 of 12, comparison 6 of 43,
+fiscal 4 of 13, compute 3 of 44, health 2 of 6 and lookup 1 of 60. The adapter answered 224 items, abstained on 44
+and asked for clarification on 31 (C45). Table~\ref{tab:err-taxonomy} groups the misses by cause.
+
+\begin{table}[h]
+  \centering
+  \caption{Strict misses of the Qwen3.5-9B adapter (gov-sft-v2, lr $2\times10^{-4}$, every tool declared) by cause.
+    Items sum to the 36 misses; a dash marks a cause the record does not give.}
+  \label{tab:err-taxonomy}
+  \footnotesize
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}r>{\raggedright\arraybackslash}p{0.22\linewidth}>{\raggedright\arraybackslash}p{0.42\linewidth}@{}}
+    \toprule
+    Cause & Items & Families & Evidence \\
+    \midrule
+    Tool input built wrong, then certified & 11 & appraisal & every appraisal item that needs
+      \texttt{appraise\_projects}: the first call drops the year-0 benefit, the core refuses it, the retry shifts
+      the flows (C42) \\
+    Context indicator not named in the question & 7 & memo & memo core 10 of 12 against strict 3 of 12
+      (\S\ref{sec:eval-subtype}) \\
+    Declined an answerable question & 5 & comparison 4, memo 1 & abstentions on items whose targets are answers
+      (C44) \\
+    Not classified & 13 & fiscal 4, compute 3, comparison 2, health 2, lookup 1, memo 1 & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Input construction.}
+All 11 appraisal misses are one error: the adapter calls the right tool with a document whose flows are shifted by a
+year, the core rejects the first version for unequal lengths and certifies the second, and the answer quotes a
+certified NPV computed on the wrong flows (8.14 for a health clinic whose flows give about 4.7; Appendix~\ref{sec:additional}).
+The three envelope items of the family, which call for a clarification, pass. The receipt binds the input document
+by digest, so the error is visible to an auditor who opens it, and nothing in the pipeline flags it. This is the
+error type a decision maker should weigh most, because it arrives with every sign of correctness: a valid call, a
+verified certificate and a signed receipt.
+
+\paragraph{The memo's unnamed context.}
+A memo's gold answer opens with a context indicator drawn at random from four series, and the question does not name
+it (C39). Seven of the nine memo misses have every core figure right and differ only in that line. For a reader the
+allocation, the options and the trade-offs are correct; the context figure is a different indicator from the one the
+benchmark expected, cited to its own record. The miss is a property of the benchmark more than of the model, and
+core accuracy is the informative score for this family.
+
+\paragraph{Declining an answerable question.}
+The adapter abstains on 44 items while 37 expect an abstention. It declines 4 comparison items and 1 memo item whose
+targets are answers (C44, \path{training/README.md}, the family table), and an abstention on such an item scores 0,
+so these are 4 of the 6 comparison misses and 1 of the memo misses. A declined question gives the reader no number
+rather than a wrong one; its cost is coverage, and the tagged reason tells the reader why. The same failure
+dominates a different model: the Gemma~4 E4B adapter on gov-sft-v2 abstains on 12 of 16 budget items, which the 9B
+answers 16 of 16 (C44).
+
+\paragraph{Not classified.}
+The remaining 13 misses (fiscal 4, compute 3, comparison 2, health 2, lookup 1, memo 1) have no recorded cause. The
+fiscal misses predate the unit error of gov-sft-v3 below and were not read item by item. Two of the adapter's
+data-health answers cite \texttt{core:0000000000000000}, an id no call returned (C10); strict does not score
+citations, and we have not matched those answers to the two health misses.
+
+% claim C10
+% claim C11
+% claim C12
+\subsection{Errors strict does not count}
+Strict scores the figures an answer states against the gold, not the citations, so three kinds of fault sit outside
+the 36 misses.
+\begin{itemize}
+  \item \emph{Unfaithful citations.} 1,731 of 1,756 cited numbers equal the record they cite (0.986); 8 of the 299
+    final responses hold at least one that does not (C12). A reader who opens the cited cell sees the disagreement.
+  \item \emph{Unresolved citations.} 3 citation tokens name no returned record; the receipt lists them and binds
+    nothing for them (C10).
+  \item \emph{Malformed calls.} Format is 0.940 (C11), and the core rejected 18 malformed calls that the model saw
+    fail before retrying (C10). A malformed call costs a turn and does not by itself put a wrong figure in an answer.
+\end{itemize}
+Numbers written without any citation are not measured (\S\ref{sec:limitations}).
+
+% claim C46
+\subsection{How the gov-sft-v3 adapter moves the taxonomy}
+Rewriting only the appraisal targets moved errors between types rather than removing the type. Appraisal misses fell
+from 11 to 2: one item gives both input forms in one project, is refused, retries with an accepted call and then
+labels NPVs as percentages; the other states one NPV that is not in the core's output. Fiscal misses rose from 4 to
+7, and in 5 of the 13 fiscal items the adapter writes the primary balance and its shock as fractions where
+\texttt{fiscal\_scenarios} takes percent of GDP; the core accepts the document and certifies a projection of the
+wrong balance (C46). Over all 300 items 22 items flipped to correct and 13 to wrong, for strict 0.910. The input
+construction error moved from one tool to another, with the same profile: valid, certified, signed and wrong.
+
+% claim C42
+% claim C46
+\subsection{What each type means for a decision maker}
+\begin{itemize}
+  \item \emph{Input built wrong} (appraisal on v2, fiscal on v3): the number is exact for a question nobody asked. The
+    check is the input document against the question, units and year conventions first (Appendix~\ref{sec:operations},
+    Table~\ref{tab:ops-checklist}); until the tools carry such checks, no appraisal or fiscal figure from these
+    adapters should be used without that reading.
+  \item \emph{Unnamed context} (memo): the decision content is right; a reader who needs a particular context series
+    should name it in the question.
+  \item \emph{Declined questions}: no wrong figure reaches the reader; a high abstention rate on a family signals that
+    the model is not trained for it, as with the E4B adapter on budget.
+  \item \emph{Unclassified snapshot misses} (lookup, comparison, compute, health): each figure is cited to a snapshot
+    cell, so it can be checked against that cell, and 0.986 of cited numbers match their records; the cause of these
+    13 misses is not established here.
+\end{itemize}

@@ -1,0 +1,135 @@
+\section{Limitations}
+\label{sec:limitations}
+
+% claim C1
+% claim C13
+% claim C47
+\paragraph{Determinism is measured on few machines.}
+The core's determinism suite has run on the key host only; across machines the evidence is the 114 core calls made on the
+BELLA II node during evaluation, which re-solve on the key host to the same output hash, on whatever inputs the models
+built. Both are x86\_64 machines with the same manylinux \texttt{highspy} wheel. The one other architecture we
+compared, aarch64 on the Mac offload VM, showed that the claim depends on how HiGHS is compiled. The manylinux
+aarch64 wheel of \texttt{highspy} 1.15.1 is built with GCC's default \texttt{-ffp-contract=fast}, which turns
+\texttt{a*b+c} into fused multiply-adds (2,989 such instructions in its \texttt{libhighs}; the x86\_64 wheel has
+none), and the fused arithmetic moves some reported duals and ranging values by one unit in the last place. On the
+guard document, a five-program budget, the lower range of the floor row comes back as
+\texttt{-0x1.fdea3d70a3d71p+11} instead of the x86\_64 \texttt{-0x1.fdea3d70a3d70p+11}. Results record those floats
+and \texttt{certificate\_sha256} and \texttt{output\_sha256} cover them, so the hashes and the
+\texttt{[core:...]} citation strings built on them changed, and five byte-identity tests pinned on x86\_64 failed;
+36 of the 48 budget documents in the training fixtures moved, while core's own fixtures happened not to. The fix
+builds \texttt{highspy} from its PyPI sdist with \texttt{-ffp-contract=off} on aarch64 only, which reproduces the
+x86\_64 bytes; the x86\_64 pins stayed the reference and were not re-pinned. Guard tests in each project that
+resolves \texttt{highspy} assert the unfused ranging value and the x86\_64 \texttt{output\_sha256} of that document
+on either architecture (\path{core/tests/test_highs_platform.py}, \path{training/tests/test_highs_platform.py}).
+Byte identity across architectures therefore holds only for a pinned build without contraction; swapping in the
+stock wheel alone breaks it, and other compilers and CPUs are untested. Greedy decoding was compared once, on 28
+items under a code change (\S\ref{sec:system} separates the two and the uncontrolled frontier sampling), and says
+nothing about other GPUs (\S\ref{sec:core}, \S\ref{sec:model}).
+
+% claim C2
+% claim C3
+% claim C4
+\paragraph{Certificates are exact only within limits.}
+The 12 certified instances are hand-worked fixtures, not open budget data, and they exercise the certificate
+logic rather than scale. Above $n + m = 200$ the LP checker works in tolerance mode: primal, dual-sign and
+stationarity residuals within $\mathit{tol} = 10^{-9}$ of the data scale, complementarity and gap residuals within
+$\mathit{tol}$ of the objective scale, and no derived bound on the distance to the true optimum. A MILP certificate
+always verifies its incumbent, but its bound is the certified LP relaxation, so the certified gap is not always
+closed; outside the exact branch-and-bound's limits a nonzero gap is reported as a measured interval and no
+optimality is claimed (\S\ref{sec:core}).
+
+% claim C12
+\paragraph{Grounding is measured on cited numbers only.}
+Training targets cannot contain an ungrounded number, but the evaluation measures only citation faithfulness: the
+share of cited numbers that equal the record they cite (\S\ref{sec:model}). A number the model writes without a
+citation, or derives in prose from cited ones, is not counted, so the measured rates bound how often a citation is
+wrong, not how often an answer contains a number no tool produced. Strict accuracy does not penalise extra numbers
+either. The \texttt{ungrounded\_number} gate on training targets is what enforces the principle; the evaluation
+does not test it.
+
+% claim C31
+\paragraph{Encrypt at rest does not protect a live session.}
+Packed outputs are confidential in storage, on Hugging Face and in the remote-store push under age's assumptions.
+During a session the decrypted state and the per-job key sit in node memory and tmpfs, where root or a testbed
+administrator can read them; age has no sender authentication, and file names, sizes and timing are visible
+(\S\ref{sec:encrypted}).
+
+% claim C26
+% claim C27
+\paragraph{CKKS is approximate and IND-CPA only.}
+The IND-CPA statement is inherited from the scheme's reduction and holds under decision-RLWE at the checked
+parameters with honest-but-curious parties. CKKS is not IND-CPA$^{\mathrm{D}}$ and we apply no noise flooding, so
+decrypted results must not be returned to the evaluator without further countermeasures. No measured run puts key
+holder and evaluator in separate processes. The error bound on aggregates is a heuristic resting on CLT independence
+and two stated assumptions about the OpenFHE backend; the evidence for it is the measured error over the bound,
+$1.01\times10^{-3}$ to $7.20\times10^{-2}$ for TenSEAL in the recorded key host run (\S\ref{sec:encrypted}).
+
+% claim C28
+\paragraph{Encrypted inference covers small models on CPU.}
+CKKS inference is measured for a 64-32-10 polynomial-activation MLP and one layernorm-free attention block over
+8 tokens, on key-host CPU with TenSEAL, on 512 inputs for accuracy. The planner model of \S\ref{sec:model} is not run
+under encryption, and the A100 run is dropped this month. Accuracy with original activations, polynomials and
+encryption is 0.9648 / 0.9629 / 0.9629 for the MLP and 0.7617 / 0.8262 / 0.8262 for the block, all on weights trained
+with the polynomials in place, so the original-activation figure is that of weights fitted for the polynomials
+(\S\ref{sec:encrypted}).
+
+% claim C18
+% claim C29
+\paragraph{MPC security is the protocol's, and the numbers are loopback.}
+The 2PC claim inherits the simulation argument for semi-honest, static corruption of at most one party with a
+trusted dealer that colludes with neither; the implementation is not audited, a colluding dealer opens the other
+party's values, and the logits both parties learn permit query-based model extraction. The 2PC figures (1.20\,ms
+per input amortised over a 512-input batch, 17 rounds for the batch) come from three processes over loopback on the
+key host; no WAN run exists, so wide-area latency, loss and bandwidth are not measured (\S\ref{sec:encrypted}).
+
+% claim C25
+% claim C40
+\paragraph{Positions and third-party proofs.}
+The case for computing on encrypted data is the position of \S\ref{sec:encrypted}, with the conditions stated
+there, and its comparison table is assembled by hand. FlashProve proves inference of
+its own test model with made-up weights; its soundness figures, 126 bits with proof-of-work and 96.5 without, are
+the program's own accounting rather than a security level, and hiding is void on the testbed, where administrators can
+read a live session (\S\ref{sec:zkvm}).
+
+% claim C33
+\paragraph{The frontier runs are not a controlled comparison.}
+Claude Opus and Grok ran through their command-line clients, each of which wraps our system turn and tool
+signatures in its own system prompt and tool layer, and samples with parameters we neither set nor record. The
+transcripts do not record which Opus model the client's alias resolved to. Differences between these runs and the
+adapters therefore mix the model with its client (\S\ref{sec:evaluation}).
+
+% claim C14
+\paragraph{The intervals are optimistic.}
+Items built from one template share a phrasing and often a series, so they are correlated, and a bootstrap over
+items understates the uncertainty of every interval in \S\ref{sec:evaluation}. The paper also reports dozens of
+paired comparisons with no correction for multiplicity, so an interval that only just excludes zero, such as the
+9B's learning-rate gain, the 9B adapter's lead over the nine-shot frontier runs on the 267 items of the families
+that had an example, or the v3 adapter's lead over Grok with nine examples, should be read as weak evidence. That lead and the deficit on the three families without an
+example are both measured on one templated set.
+
+% claim C35
+% claim C37
+% claim C38
+% claim C39
+% claim C43
+% claim C46
+\paragraph{A one-month pilot.}
+The model results rest on eight governance LoRA SFT runs over three data versions (gov-sft-v1 for the first three
+Gemma adapters, gov-sft-v2 for the Qwen adapters and the last E4B, gov-sft-v3 for one 9B adapter), one 51-step run of a GRPO variant on E4B with no
+accuracy change, and a Qwen3.5-4B sweep scored on 48 dev items, too few to separate its configurations
+(\S\ref{sec:model}, \S\ref{sec:evaluation}). The sweep ranked by dev loss, and the dev split shares no parameter
+set with train but draws from the same countries, years, phrasings and series and can read the same snapshot cells,
+so dev loss measures fit to the training distribution rather than generalisation. All held-out numbers come from
+one benchmark family, built from
+templates over open World Bank and V-Dem data. The 12B ran on gov-sft-v1 alone, so its comparison with the Qwen
+adapters is paired on the 259 of 300 items whose question and gold answer match across the two versions. The two
+E4B runs on gov-sft-v1 differ in code commit as well as learning rate, so the gain at $2\times10^{-4}$ is not the
+learning rate's alone. Memo strict needs the model to guess a context indicator the question does not name, so
+core is the more informative memo score; both are reported. Building a tool's input is the adapter's weakest
+skill. With the v2 targets it drops the year-0 benefit and then shifts the flows to fit, so its certified
+appraisals are computed on wrong inputs (strict 0.214, 3 of 14: the three envelope items, and none of the 11 that
+need the tool). The v3 targets, in the form the questions use, lift appraisal to 12 of 14, but the same adapter then
+writes the fiscal balance as a fraction where the tool takes percent of GDP in 5 of 13 fiscal items, and fiscal falls
+from 0.692 to 0.462; the fiscal training items did not change, and the cause is a hypothesis without an ablation
+(\S\ref{sec:evaluation}). One run per data version cannot separate the target change from run-to-run variation,
+and the paired difference between the two 9B adapters includes zero.

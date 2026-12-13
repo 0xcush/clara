@@ -1,0 +1,15 @@
+{
+  "schema_version": "clara.core.lp.budget/1",
+  "comment": [
+    "Mixed program, budget 7.5: a integer (benefit 3, cost 2, hi 3), c go/no-go (4, 5), d continuous (1, 1, hi 10).",
+    "LP relaxation by benefit/cost: a 1.5, d 1, c 0.8. a = 3 (cost 6), 1.5 left, d = 1.5: 9 + 1.5 = 10.5, c = 0.",
+    "The relaxation optimum is already integral in a and c, so it is the incumbent: x = (3, 0, 1.5), benefit 10.5.",
+    "Relaxation bound 10.5, certified gap 0: proven_optimal."
+  ],
+  "budget": "7.5",
+  "programs": [
+    {"id": "a", "kind": "integer", "benefit": "3", "cost": "2", "hi": "3"},
+    {"id": "c", "kind": "binary", "benefit": "4", "cost": "5"},
+    {"id": "d", "benefit": "1", "cost": "1", "hi": "10"}
+  ]
+}

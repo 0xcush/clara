@@ -1,0 +1,166 @@
+# The image's own Python and the packages the job takes from it rather than from the hash lock.
+# tools/verify_image.py resolves the interpreter from session_venv's pyvenv.cfg and holds it and
+# [packages] to this file; node_check.py holds [packages] to it on every run.
+
+# The interpreter run.sh reads by path once recorded; then only that path is tried, with the
+# existing checks . Empty: run.sh resolves it at
+# start, the base of session_venv (its pyvenv.cfg home) first, then `candidates` in order, and uses
+# the first that is an ELF binary outside $HOME and the temp dirs, reports the [run_sh] series, and
+# whose realpath and every dir above it are root-owned and not writable by the run user, or pass the
+# non-root owner rule below. The choice goes to the encrypted run record labelled `resolved` (trust
+# on first use, heuristic), and a resume on any other interpreter exits 9. The observed path is
+# committed here afterwards, reviewed; a recorded path keeps the recorded-path rule (root or the run
+# user), so an image with a non-root owner stays resolved, held by owner_uid and accepted_sha256.
+# The candidate list is a guess at common image layouts, not from CEDIA documentation.
+python = ""
+candidates = ["/usr/local/bin/python3.11", "/usr/bin/python3.11", "/opt/conda/bin/python3.11", "/usr/local/bin/python3", "/usr/bin/python3", "/opt/conda/bin/python3"]
+version = "3.11.17"
+session_venv = "/tmp/venv-sesion"
+# The one non-root uid a resolved interpreter's path may be owned by (a testbed run: /usr/bin/python3.11
+# is owned by neither root nor the run user). Such an owner is admitted only when it is not the run user
+# or the overflowuid, no node of the path is group- or other-writable or writable by the run user, and,
+# once this is a uid, it is this one. The run user's own uid passes only on a read-only mount (self-ro,
+# a testbed run: a single-uid user namespace shows every file as the run user's), held to the same
+# pins. Empty: the first such owner seen is trust on first use (heuristic),
+# recorded with the binary's sha256 as `image-owner: tofu uid=N sha256=H`, and a resume on another owner
+# or hash exits 9. run.sh's refusal prints the line to commit here. Root-owned images ignore it.
+owner_uid = ""
+# sha256 of the interpreter binary and of each [packages] RECORD file, as verify_image.py prints
+# them in a session, or `verify_image.py accept --from` prints them from a decrypted run record.
+# Empty: every observed hash is trust-on-first-use (heuristic), nothing is pinned, and an unpinned
+# distribution the job imports is reported, not refused (node_check.py). Not empty, run.sh also
+# holds a non-root-owned interpreter's binary to it before running it.
+accepted_sha256 = []
+
+# [packages] entries torch 2.11.0+cu128 requires on Linux (its wheel's Requires-Dist, and the
+# cuda-toolkit extras and cuda-bindings deps it names) that the CPU env never installs. Listed from
+# that metadata, not observed: while accepted_sha256 is empty one missing on the node is reported,
+# not refused; the first session's record says which are really there (verify_image.py accept).
+cuda_only = ["triton", "cuda-toolkit", "cuda-bindings", "cuda-pathfinder", "nvidia-cudnn-cu12",
+             "nvidia-cusparselt-cu12", "nvidia-nccl-cu12", "nvidia-nvshmem-cu12", "nvidia-cublas-cu12",
+             "nvidia-cuda-runtime-cu12", "nvidia-cufft-cu12", "nvidia-cufile-cu12", "nvidia-cuda-cupti-cu12",
+             "nvidia-curand-cu12", "nvidia-cusolver-cu12", "nvidia-cusparse-cu12", "nvidia-nvjitlink-cu12",
+             "nvidia-cuda-nvrtc-cu12", "nvidia-nvtx-cu12"]
+
+# [packages] entries the job loads only when they are installed (a guarded import): one absent on
+# the node is a printed note in a100_check's image check, not a refusal, and verify_image and
+# node_check pass it. Present, each is held to its pin and, once accepted, to its RECORD hash.
+optional = ["scikit-learn", "scipy", "joblib", "threadpoolctl", "narwhals", "rich", "cloudpickle",
+            "charset-normalizer"]
+
+# Every distribution the job imports from the image rather than from the hash lock: the closure
+# tools/import_smoke.py finds in the test image, whose session venv holds
+# what the node preinstalls, less what requirements-bella.txt locks (the closure is the image plus
+# the lock; a locked distribution is classed `lock` and is not pinned here). The uv env is not that closure: it lacks scikit-learn and the kernel
+# stack, so test_import_pin's closure checks run only in the image. Pinned by version and by the
+# sha256 of the installed dist-info RECORD once that is in accepted_sha256; not wheel hashes, the
+# image installed these. "X.Y.*" accepts any release in that series, "*" any version that is
+# installed: the node facts (2026-10-29) give a version for torch, transformers,
+# accelerate and datasets only, and nothing is pinned that was not seen.
+[packages]
+torch = "2.11.0+cu128"
+transformers = "5.19.*"
+accelerate = "1.15.*"
+datasets = "5.1.*"
+numpy = "*"
+safetensors = "*"
+tokenizers = "*"
+# Not here: huggingface-hub and its HTTP client (httpx2, httpcore2, h11, anyio, idna, truststore),
+# with hf-xet, click and typing-extensions. They were image pins at "*" taken from the test
+# image, whose hub 2.4.0 is our choice, not a node measurement; a testbed run had no httpx2,
+# httpcore2 or truststore. They are requirements-bella.txt entries now, == and hash-locked, installed
+# in front of the image every session; node_check.py holds them to the lock and the install record,
+# imports the hub from the session lib and checks every locked Requires-Dist before any key is read.
+# install.py; transformers, datasets, accelerate and peft check versions with it
+packaging = "*"
+# torch's own Requires-Dist, loaded by lora.py, bench.py, crypto.py and node_check.py importing torch
+# (typing-extensions, also torch's, is locked: anyio 4.15.1 needs typing_extensions>=4.16.0; jinja2, also torch's, is
+# locked since the eval job's harness renders the Gemma 4 template with it, and with it markupsafe)
+filelock = "*"
+fsspec = "*"
+markupsafe = "*"
+sympy = "*"
+mpmath = "*"
+# torch's too: bitsandbytes (requirements-bella.txt), which peft and trl import when it is installed, calls
+# torch.compile at import, and torch._dynamo loads it
+networkx = "*"
+# torch (torch.utils.data imports it when installed) and datasets
+dill = "*"
+# torch, transformers and datasets progress bars
+tqdm = "*"
+# transformers (lora.py, bench.py, lora_smoke.py): tokenizer and config loading
+regex = "*"
+pyyaml = "*"
+# accelerate and peft (lora.py) for device memory
+psutil = "*"
+# datasets, which trl's trainers import (import_smoke.py REQUIRED)
+pandas = "*"
+pyarrow = "*"
+python-dateutil = "*"
+six = "*"
+multiprocess = "*"
+xxhash = "*"
+# Node evidence for the entries below. Measured on the node, 2026-10-29: scipy, scikit-learn and
+# cryptography 50 preinstalled; and a testbed launch
+# whose step 0 cell (TESTBED.md step 0) imported IPython.display,
+# ipykernel.connect and cryptography's x25519/ChaCha20Poly1305/HKDF in the node's kernel, printed
+# `bella sealed ok; probe registered` and saw `v1 ... info=yes comm=ok` (JupyterLab 4.6.4). That is
+# the kernel's interpreter; that it is session_venv's is not observed. The rest are Requires-Dist of
+# those packages as the test image installs them, not seen on the node; no version was measured
+# except cryptography's series.
+# transformers.generation.candidate_generator imports scikit-learn only when it is installed; then
+# its Requires-Dist come with it (scipy, joblib, threadpoolctl, narwhals; joblib's cloudpickle) and
+# sklearn.callback tries rich (transformers' typer dependency). numpy.f2py tries charset-normalizer
+# (requests', under jupyterlab-server). All are in `optional` above.
+scikit-learn = "*"
+scipy = "*"
+joblib = "*"
+threadpoolctl = "*"
+narwhals = "*"
+rich = "*"
+cloudpickle = "*"
+charset-normalizer = "*"
+# launch.py in the notebook kernel: IPython.display, ipykernel.connect and comm (#58, #60); the
+# rest are ipykernel's and IPython's Requires-Dist.
+ipython = "*"
+ipykernel = "*"
+comm = "*"
+traitlets = "*"
+pygments = "*"
+jupyter-client = "*"
+jupyter-core = "*"
+platformdirs = "*"
+pyzmq = "*"
+tornado = "*"
+# sealed.py opens the sealed token with it, at its CRYPTOGRAPHY_SERIES; a100_check holds it there
+cryptography = "50.*"
+# setuptools' distutils-precedence.pth imports its _distutils_hack at interpreter start, in any
+# site dir the venv reaches through _bella_image.pth; no bella module imports it
+setuptools = "*"
+# cuda_only, from https://download.pytorch.org/whl/cu128/torch-2.11.0%2Bcu128-cp311-cp311-manylinux_2_28_x86_64.whl.metadata
+# (2026-11-01) and the PyPI metadata of cuda-toolkit 12.8.1 and cuda-bindings 12.9.4
+triton = "*"
+cuda-toolkit = "*"
+cuda-bindings = "*"
+cuda-pathfinder = "*"
+nvidia-cudnn-cu12 = "*"
+nvidia-cusparselt-cu12 = "*"
+nvidia-nccl-cu12 = "*"
+nvidia-nvshmem-cu12 = "*"
+nvidia-cublas-cu12 = "*"
+nvidia-cuda-runtime-cu12 = "*"
+nvidia-cufft-cu12 = "*"
+nvidia-cufile-cu12 = "*"
+nvidia-cuda-cupti-cu12 = "*"
+nvidia-curand-cu12 = "*"
+nvidia-cusolver-cu12 = "*"
+nvidia-cusparse-cu12 = "*"
+nvidia-nvjitlink-cu12 = "*"
+nvidia-cuda-nvrtc-cu12 = "*"
+nvidia-nvtx-cu12 = "*"
+
+# run.sh reads the last `version = "..."` line and requires the interpreter to report that value
+# plus ".<something>", so it needs the series, not the release. Goes when run.sh resolves through
+# verify_image.py.
+[run_sh]
+version = "3.11"

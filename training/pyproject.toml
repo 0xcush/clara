@@ -1,0 +1,49 @@
+[project]
+name = "clara-train"
+version = "0.1.0"
+description = "Supervised tool-use trajectories and GRPO rewards for Clara's governance model, built from open-licensed data"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "clara-evals",
+    "clara-core",
+    "clara-receipts",
+    "jinja2==3.1.6",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    # 0.23.x: transformers 5.19 requires >=0.23.1,<0.24 (was 0.22.1); 0.23.3 is what bella locks
+    "tokenizers==0.23.3",
+    # tests/test_intmodel.py: tiny random Gemma 4 models and the torch backend; same versions as bella and the testbed
+    # only where the CPU wheel below installs; elsewhere PyPI's torch would lock the CUDA stack
+    "torch==2.11.0; python_version == '3.11' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "transformers==5.19.0",
+]
+
+[tool.uv.sources]
+# Snapshot, Merkle tree, canonical JSON and the bench come from evals; numbers from core. Imported, never copied.
+clara-evals = { path = "../evals", editable = true }
+clara-core = { path = "../core", editable = true }
+clara-receipts = { path = "../receipts", editable = true }
+# The CPU wheel by direct URL, as bella: the CPU index links download-r2.pytorch.org, which the build sandbox does not
+# reach. cp311 only, hence the marker; every check runs on 3.11.
+torch = [
+    { url = "https://download.pytorch.org/whl/cpu/torch-2.11.0%2Bcpu-cp311-cp311-manylinux_2_28_x86_64.whl", marker = "python_version == '3.11'" },
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["clara_train"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider --import-mode=importlib"
+
+# highspy comes through clara-core, whose tool.uv.sources builds it from the sdist on aarch64; build variables are a
+# project setting, so each project that resolves highspy repeats them. Why: core/README.md, "HiGHS on aarch64".
+[tool.uv.extra-build-variables]
+highspy = { CFLAGS = "-ffp-contract=off", CXXFLAGS = "-ffp-contract=off" }

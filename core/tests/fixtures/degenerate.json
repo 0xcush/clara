@@ -1,0 +1,18 @@
+{
+  "schema_version": "clara.core.lp.budget/0",
+  "comment": [
+    "max 3a + 2b s.t. a + b <= 10 (budget), a <= 10 (cap g), 0 <= a, b <= 10.",
+    "a has the better ratio and takes the whole budget: x = (10, 0), benefit 30.",
+    "At x three constraints are tight (budget, cap g, a <= 10) for two variables: primal degenerate.",
+    "Shadow prices (budget p, cap q, a-upper s) are optimal iff p >= 2 (b priced out), p + q + s = 3, q, s >= 0.",
+    "So (3, 0, 0), (2, 1, 0) and (2, 0, 1) are all optimal duals; the primal optimum is unique."
+  ],
+  "budget": "10",
+  "programs": [
+    {"id": "a", "benefit": "3", "cost": "1", "hi": "10"},
+    {"id": "b", "benefit": "2", "cost": "1", "hi": "10"}
+  ],
+  "groups": [
+    {"id": "g", "programs": ["a"], "cap": "10"}
+  ]
+}

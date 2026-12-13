@@ -1,0 +1,140 @@
+# Governance SFT on Qwen/Qwen3.5-4B: sft-qwen3-5-9b-gov-lr2.toml with the model switched to the 4B, every other value
+# the same (gov-sft-v2 data pins and sha256s, lr 2e-4, LoRA shape, seed, schedule, max_seq_len 5,248, micro_batch and
+# gradient accumulation, chunking). The paper's headline is the smallest model that matches larger ones on the
+# governance evals: the 9B on this recipe scores 0.880 strict with the vertical tools declared.
+# Training the 4B on exactly the 9B's data and recipe lets eval-qwen3-5-4b-gov-lr2.toml pair with
+# eval-qwen3-5-9b-gov-lr2v.toml item for item on the same 300 gov-sft-v2 items. The 4B pin is sweep-qwen35-gov.toml's:
+# its chat template, tokenizer config and tokenizer are byte-identical to the 9B's, so the qwen35-it rows render as
+# they do for the 9B (that job's [model] comment). The format, data and loss spans are sft-qwen3-5-9b-gov's (lora.py,
+# data.format qwen35-it-spans).
+# Run on the testbed, Nov 2026, 312 steps in one session; its record is in the job's HF run dir (runs/sft-qwen3-5-4b-gov-lr2/).
+#
+#   bash bella/run.sh lora --config bella/jobs/sft-qwen3-5-4b-gov-lr2.toml --max-minutes 380 --assistant-disabled-confirmed
+#
+# Not yet run. eval-qwen3-5-4b-gov-lr2.toml evaluates its final checkpoint.
+# keys/jobs/sft-qwen3-5-4b-gov-lr2.recipient is sft-qwen3-5-9b-gov-lr2's line, byte for byte.
+#
+# Licence: Apache-2.0, ungated (no terms, no token for the model download), no use policy beyond the licence. The
+# adapter is a Derivative Work under Apache-2.0, trained on CC-BY-SA-4.0 (V-Dem) and CC-BY-4.0 (World Bank) items: its
+# labels carry CC-BY-SA-4.0 as the adapter's licence when it trained on a share-alike item. It stays age-encrypted and
+# private.
+
+[job]
+name = "sft-qwen3-5-4b-gov-lr2"
+allowed_models = ["Qwen/Qwen3.5-4B"]
+bound_recipient = true
+
+[model]
+id = "Qwen/Qwen3.5-4B"
+# sweep-qwen35-gov.toml's pin (its [model] comment gives the template and tokenizer blob ids, read from
+# https://huggingface.co/api/models/Qwen/Qwen3.5-4B/tree/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a on 2026-11-14):
+# Qwen3_5ForConditionalGeneration, two safetensors shards, 9,319,737,856 B of tensors with the vision tower and the
+# MTP head. AutoModelForCausalLM loads the text model only.
+revision = "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"
+url = "https://huggingface.co/Qwen/Qwen3.5-4B"
+licence = "Apache-2.0; the adapter is a Derivative Work"
+licence_name = "Apache-2.0"
+licence_url = "https://huggingface.co/Qwen/Qwen3.5-4B/blob/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/LICENSE"
+prohibited_use_url = ""
+terms_accepted = ""
+gated = false
+token_env = "HF_TOKEN"
+dtype = "bfloat16"
+attn_implementation = "eager"
+
+[data]
+format = "qwen35-it-spans"
+# gov-sft-v2, built by the maintainer on 2026-11-14 from training/ at main 5839cb0:
+#   --max-items 5000 --seed 20261107 --verticals appraisal,fiscal --format json-tools/1,<E4B format>,qwen35-it
+# (the E4B job's format elided: a job file names its own model family only). A rerun wrote byte-identical files. 5,000 train items, 205 appraisal and 195 fiscal among them. The eval's held-out
+# splits (eval-qwen3-5-9b-gov.toml [items]) must come from this build. The dev file is training/'s dev split of the
+# same build, never an evals/ gold set (data rules 1). Token counts per item: data/gov-sft-v2/DATASHEET.md.
+repo_type = "model"
+id = "futuros/clara"
+revision = "3ad7a55802c746aea49843637e6916a984e9504d"
+file = "data/gov-sft-v2/train.qwen35-it.jsonl"
+sha256 = "ee686b171bc7a4beb0fbed6d6bfe8bb04145f51a6d5a5b601ef91187973c9749"
+dev_file = "data/gov-sft-v2/dev.qwen35-it.jsonl"
+dev_sha256 = "de541a1609fe92c7cf94459fd477d5a593899f1da67aff5022b076dff72b35f2"
+url = "https://huggingface.co/futuros/clara/tree/3ad7a55802c746aea49843637e6916a984e9504d/data/gov-sft-v2"
+licence = "CC-BY-SA-4.0 (V-Dem v16 items) and CC-BY-4.0 (World Bank items)"
+licence_url = "https://creativecommons.org/licenses/by-sa/4.0/"
+# data rule 2: every target written by training/'s own code from open data, no model output. V-Dem: Coppedge et
+# al. 2026, "V-Dem Country-Year Dataset v16", doi 10.23696/vdemds26.
+provenance = "synthetic by our own code (training/) from World Bank WGI (CC BY-4.0) and V-Dem v16 (CC BY-SA-4.0); not model output"
+# Every item's licences must be among these, else the run refuses before training.
+allowed_licences = ["CC-BY-4.0", "CC-BY-SA-4.0"]
+eval_items = 200
+
+[lora]
+r = 16
+alpha = 32
+dropout = 0.05
+# The 9B job's ten target names (its comment says why in_proj_a and in_proj_b are left out); they exist in the 4B's
+# text model, 32 layers, 24 Gated DeltaNet and 8 full attention, hidden 2,560. 30,474,240 LoRA parameters of
+# 4,205,751,296 in the text model (lora.meta_counts on this revision's config.json, as sweep-qwen35-gov.toml records
+# and a100_check.RECORDED_PARAMS holds).
+target_modules = ["q_proj", "k_proj", "v_proj", "o_proj", "in_proj_qkv", "in_proj_z", "out_proj", "gate_proj",
+                  "up_proj", "down_proj"]
+# The decoder layers only: the text model has no towers, and the MTP head (its own q_proj ... down_proj) is skipped at
+# load.
+target_within = "model.layers"
+
+[train]
+# The 9B lr2 job's shape, unchanged, so the recipe is the 9B's: micro_batch 1 x grad_accum 16, 5,248 tokens. The
+# 4B's tokenizer.json is the 9B's (sweep-qwen35-gov.toml [model]), so the 9B's Qwen3.5 token counts per gov-sft-v2
+# train item hold (data/gov-sft-v2/DATASHEET.md): mean 2,205, p90 3,465, p99 4,148, max 5,141; 5,248 keeps every
+# item. An item longer than the cut is dropped and counted in the data line, never truncated silently.
+#
+# Memory at micro_batch 1, max_seq_len 5,248, gradient checkpointing, loss in 1,024-token chunks
+# (lora.memory_estimate on this revision's config.json; GiB = 2^30 B):
+#   weights        4,205,751,296 text-model params x 2 B (bf16)                        7.83
+#   LoRA + AdamW   30,474,240 x 16 B (fp32 weight, gradient, two moments)               0.45
+#   logits         1,024 x 248,320 vocab x 10 B (bf16, fp32 upcast, fp32 gradient)      2.37
+#   checkpoints    32 layers x 5,248 x 2,560 hidden x 2 B                               0.80
+#   live layer     eager scores 16 heads x 5,248^2 x 8 B = 3.28, MLP 5,248 x 9,216
+#                  x 8 B = 0.36, residual 5,248 x 2,560 x 24 B = 0.30                   3.94
+#   estimate                                                                           15.40
+# Not in the estimate: the Gated DeltaNet torch path's recomputed layer, about 1.0 GiB as for the 9B (the same 32
+# value heads of 128 (derived: the 9B job's arithmetic)); the CUDA context, about 0.5 GiB. About 17.4 GiB against an
+# A100-40GB's 39.4 GiB less the gate's 2 GiB; micro_batch stays 1 so the recipe is the 9B's.
+max_seq_len = 5248
+micro_batch = 1
+grad_accum = 16
+gradient_checkpointing = true
+optimizer = "adamw"
+# sft-qwen3-5-9b-gov-lr2's, the sweep's lr-double.
+lr = 2e-4
+weight_decay = 0.0
+schedule = "cosine"
+warmup_ratio = 0.03
+epochs = 1
+max_grad_norm = 1.0
+seed = 1234
+deterministic = true
+cublas_workspace_config = ":4096:8"
+loss_chunk_tokens = 1024
+
+[checkpoint]
+every_steps = 100
+every_minutes = 10
+# The 9B lr2 job's chunk: its 312 steps ran in one 8 h session on the testbed (Nov 2026). The 4B has under half the 9B's
+# text-model parameters, so the same epoch should take less (assumed: not measured on the 4B at full length); it
+# still resumes across chunks if a session ends early.
+chunk_minutes = 380
+keep_local = 2
+hub_repo = "futuros/clara"
+
+[memory]
+limit_gib = 36.0
+
+[dry_run]
+hidden_size = 64
+intermediate_size = 128
+num_hidden_layers = 2
+num_attention_heads = 4
+num_key_value_heads = 2
+head_dim = 16
+records = 3200
+max_seq_len = 64
+interrupt_at_step = 150

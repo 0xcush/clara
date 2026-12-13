@@ -1,0 +1,37 @@
+[project]
+name = "clara-fhe"
+version = "0.1.0"
+description = "CKKS encrypted aggregates and indicators, cross-checked against the plaintext core"
+# The BELLA II node runs Python 3.11.17; TenSEAL is the backend measured to work there.
+requires-python = "==3.11.*"
+dependencies = [
+    "numpy==2.4.6",
+    "tenseal==0.3.18",
+]
+
+[project.optional-dependencies]
+# Opt-in only: DESILO FHE Library Binary Software License Agreement (non-commercial, no redistribution).
+desilo = ["desilofhe==2.0.1"]
+
+[dependency-groups]
+# clara_core is imported from ../core (tests/conftest.py, bench.py): its own pin is Python 3.12, so it cannot
+# be a path dependency of a 3.11 project. highspy is its solver, needed on the node for `budget`; `node` is
+# what requirements-bella.txt exports besides the runtime dependencies.
+node = [
+    "highspy==1.15.1",
+]
+dev = [
+    {include-group = "node"},
+    "pytest==9.2.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["clara_fhe"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"

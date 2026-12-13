@@ -1,0 +1,131 @@
+\section{Provenance and receipts}
+\label{sec:receipts}
+
+A cited answer is only auditable if a third party can check, without trusting us, which sources were cited,
+which model and code the signer says it used, and which core outputs the numbers came from. \texttt{clara\_receipts}
+provides content-addressed source snapshots and signed answer receipts; \texttt{clara\_receipts\_verify} is a
+separate verifier that shares no code with the producer. An import test checks both packages by AST and runs
+the verifier with the producer made unimportable.
+
+\paragraph{Snapshots.}
+A snapshot is a directory of text and JSON documents. Each text paragraph, JSON array element or JSON
+object member is a chunk with a stable id (\texttt{doc.md\#p000003}). The leaf data is the UTF-8 chunk id, a
+zero byte and the SHA-256 of the chunk's canonical bytes; leaves are sorted by chunk id and hashed into an
+RFC 9162 Merkle tree \cite{merkle1987signature,rfc9162} with domain-separated leaves and nodes
+($\mathrm{SHA256}(\texttt{0x00}\,\|\,\cdot)$ and $\mathrm{SHA256}(\texttt{0x01}\,\|\,\cdot\,\|\,\cdot)$).
+The manifest lists documents, leaves, the root and the tree size; its own digest, the snapshot id, also binds
+the raw documents and the manifest.
+
+\paragraph{Receipts.}
+Figure~\ref{fig:receipt} shows a receipt's fields and what each is checked against. A receipt is an in-toto Statement v1 \cite{intoto-attestation} inside a DSSE envelope \cite{dsse}
+signed with Ed25519
+\cite{bernstein2012ed25519,rfc8032}.
+The subject is the SHA-256 of the answer's canonical text. The predicate carries the question digest, the
+snapshot root, tree size and id, one entry per cited chunk (chunk id and digest, leaf hash, inclusion proof,
+an optional character span), the model name with weights and adapter digests, the 40-hex code commit, and
+one entry per core call with its input, output and certificate digests (\S\ref{sec:core}). DSSE signs the
+pre-authentication encoding of the payload type and the exact payload bytes, so there is no
+re-serialisation between what is signed and what is read, and the verifier requires the payload to be the
+JSON Canonicalization Scheme (JCS, RFC 8785 \cite{rfc8785}) form of the statement it parses. There is no timestamp, and Ed25519 signing is deterministic, so the
+same inputs and key give the same envelope bytes. The format can be wrapped in a Sigstore bundle
+\cite{newman2022sigstore} later; Fulcio and Rekor are not used, since keyless signing and a public
+transparency log would publish outside the key host. The signing key exists only on the key host: testbed jobs do not
+sign, and receipts for testbed runs are signed on the key host after decryption (\S\ref{sec:testbed}).
+
+% claim C7
+\textbf{Claim (proven; receipt integrity).} \emph{Assume Ed25519 is EUF-CMA secure, SHA-256 is collision resistant, and
+the verifier holds the signer's real public key. Then an adversary without the signing key that changes any
+bound field of a receipt produces a receipt that fails verification, except with negligible probability.}
+Every statement and predicate field lies inside the signed payload bytes. A receipt whose signature verifies
+over a payload the key holder never signed is an existential forgery, contradicting EUF-CMA; the payload
+determines the statement uniquely because it must be its JCS form. When the verifier is given the
+artefacts, it recomputes each bound digest (question and answer through text canonicalisation; weights,
+adapter and every core input, output and certificate as exact bytes), so a substituted file that passes
+yields a SHA-256 collision. The argument is on paper, not machine-checked. It does not cover what only the
+signer asserts: a dishonest key holder can change, undetected, the model name, the code commit, which chunks
+are cited and in what order, and spans within chunk bounds, because nothing outside the receipt pins them.
+Nor does a receipt show that the named weights were run (\S\ref{sec:zkvm}), that the answer is correct or
+follows from its citations, when it was made or whether it is fresh, that the sources are authentic, or
+anything after a key compromise. Core optimality is the core checker's statement, which the receipt binds
+by digest (\S\ref{sec:core}).
+
+% claim C9
+\textbf{Claim (proven; Merkle inclusion).} \emph{Under collision resistance of SHA-256, a cited chunk whose inclusion proof
+verifies against the signed root and signed tree size is the leaf at the stated index of the tree the signer
+committed to.} The verifier recomputes the leaf hash from the chunk id and digest and walks the proof with
+the algorithm of RFC 9162 section 2.1.3.2 \cite{rfc9162}, applied strictly: a tree size of zero, a negative index, an index
+at or beyond the tree size, path elements left over when the walk reaches the root and a path that ends
+before it all fail. If the proof passes for data that is not the committed leaf, the recomputed path and the
+committed tree's path to the same root differ at the leaf and agree at the root, so at the first level where
+they meet two distinct inputs hash to the same value; domain separation rules out confusing a leaf with an
+interior node. The proof alone does not pin the tree size for every index, which is why the size is signed
+together with the root; given the manifest, the verifier also recomputes root, size, leaf order and snapshot
+id from the leaves. Both implementations are tested against the inclusion probes and tree constants of
+transparency-dev/merkle \cite{transparencydev-merkle}, copied unchanged with their provenance.
+
+\begin{figure}[t]
+  \centering
+  \input{figures/receipt}
+  \caption{A receipt: the DSSE envelope signs the exact JCS bytes of an in-toto Statement whose subject is the
+    answer digest. Each predicate field is checked against the question, the answer, the snapshot manifest or a
+    re-solve of the core; the right-hand path is one RFC 9162 inclusion proof (leaf index 2 of a 5-leaf tree) from
+    a cited chunk to the signed root. Fields the signer asserts and no artefact pins, such as the model name and the
+    code commit, are shaded.}
+  \label{fig:receipt}
+\end{figure}
+
+% claim C8
+\paragraph{Mutation suite.}
+Mutations are derived from the JSON Schemas rather than from instances, so a field added to a schema is
+mutated without touching the tests, and a test asserts that every schema path is covered. Every
+single-field mutation of the envelope, statement and predicate is rejected, with and without the snapshot
+manifest and artefacts; manifest and artefact mutations are rejected; and receipts re-signed with a valid
+key after mutating an inclusion proof, checked without the manifest so that only the inclusion check stands
+in the way, are each rejected. A separate test re-signs every statement mutation and asserts the split
+stated with the receipt-integrity claim: a re-signed change is rejected wherever the snapshot or an artefact pins the field, only
+signer-asserted fields pass, and the model name, code commit and citation list do pass undetected. The suite
+checks that the code implements what the argument assumes; it adds no security claim of its own.
+
+% claim C10
+\paragraph{Cost on the evaluation answers.}
+We signed one receipt per answer-tagged governance item for the three gov-sft-v2 tools-lora runs of
+\S\ref{sec:evaluation}, Qwen3.5-9B at $2\times10^{-4}$, Qwen3.5-4B and Gemma~4 E4B, with a throwaway signing key.
+Each citation token in an answer is resolved against the cite records in that item's tool results; each core call
+is re-solved on the key host from the canonical bytes of its input document, and the receipt binds the re-solved
+digests, so a transcript output hash that differed would count as a core mismatch. An answer citing both the World
+Bank and the V-Dem snapshot cannot be receipted under a single root and counts as multi-root. Every answer was
+receipted and verified: 224 of 224 for the 9B, 222 of 222 for the 4B and 203 of 203 for E4B, with no multi-root
+answer and no core mismatch (Table~\ref{tab:receipt-overhead}). Receipts are signed only for final responses tagged
+\texttt{[answer]}; abstentions and clarifications are not receipted. These counts are therefore a different
+population from the citation-faithfulness counts of \S\ref{sec:model}, which take the cited numbers of every final
+response whatever its tag (299 of 300 items for the 9B). The receipts bind 114 core outputs (46, 43 and 25)
+that the node computed on the A100 host and the key host recomputed to the same output hash, which is the only
+cross-machine determinism evidence in this paper. The core also rejected 18 malformed calls from the 9B and 2 from
+E4B, which the model saw fail before retrying.
+
+Four citation tokens did not resolve, and a receipt leaves such a token unbound rather than failing. Three are in
+two of the 9B's data-health answers and cite \texttt{core:0000000000000000}, an id of the core's form that no call
+returned. The fourth is in one E4B data-health answer and cites a World Bank record for Dominica in 2001 that the
+item's tool results do not contain. The receipt records each one as unresolved, so an auditor sees that the
+citation has no record behind it; it does not stop the answer from being issued. Verification includes the full
+snapshot manifest check, which is why it costs more than signing.
+
+\begin{table}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lcccc}
+    \toprule
+    Adapter & Receipted & Bytes, median / p95 & Sign ms, median / p95 & Verify ms, median / p95 \\
+    \midrule
+    Qwen3.5-9B & 224 / 224 & 2908 / 5120 & 1.652 / 3.756 & 45.054 / 73.555 \\
+    Qwen3.5-4B & 222 / 222 & 2908 / 5124 & 1.622 / 3.790 & 46.923 / 79.262 \\
+    Gemma~4 E4B & 203 / 203 & 2872 / 5124 & 1.623 / 4.723 & 45.504 / 106.729 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Receipt overhead on the gov-sft-v2 tools-lora answers, throwaway signing key, key-host CPU, from
+    \texttt{evals/attest}. Bytes are the nearest-rank median and p95 of the DSSE envelope over receipted answers;
+    times are per receipt. Verify includes recomputing the snapshot manifest. The key host was shared with other
+    work during the run, so the p95 times are upper bounds on an idle machine's.}
+  \label{tab:receipt-overhead}
+\end{table}

@@ -1,0 +1,24 @@
+{
+  "schema_version": "clara.core.lp.budget/1",
+  "comment": [
+    "0/1 knapsack with a group cap, budget 10: a (12, 7), b (7, 5), c (7, 5), d (1, 2), e (4, 3);",
+    "group g = {b, c, e} with spend cap 5, so at most one of b, c, e (any two cost 8 or more).",
+    "LP relaxation: a = 1 (cost 7), 3 left, b = 3/5 (g spend 3 <= 5): 12 + 21/5 = 81/5 = 16.2.",
+    "Duals: g slack, so 0; budget 7/5 (b basic). Reduced benefits at 0: c 7 - 7 = 0, e 4 - 21/5 = -1/5,",
+    "d 1 - 14/5 = -9/5; a at its upper: 12 - 49/5 = 11/5. Dual feasible, so 81/5 is the relaxation optimum.",
+    "Integer: with a (cost 7, 3 left): {a} 12, {a, d} 13, {a, e} 16 (cost 10, g spend 3); a with b or c costs 12.",
+    "Without a, g admits one of b, c, e, plus d: at most 7 + 1 = 8. Optimum x = (1, 0, 0, 0, 1), benefit 16.",
+    "Relaxation gap 81/5 - 16 = 1/5 > 0; the exact B&B proves 16."
+  ],
+  "budget": "10",
+  "programs": [
+    {"id": "a", "kind": "binary", "benefit": "12", "cost": "7"},
+    {"id": "b", "kind": "binary", "benefit": "7", "cost": "5"},
+    {"id": "c", "kind": "binary", "benefit": "7", "cost": "5"},
+    {"id": "d", "kind": "binary", "benefit": "1", "cost": "2"},
+    {"id": "e", "kind": "binary", "benefit": "4", "cost": "3"}
+  ],
+  "groups": [
+    {"id": "g", "programs": ["b", "c", "e"], "cap": "5"}
+  ]
+}

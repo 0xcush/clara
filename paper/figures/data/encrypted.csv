@@ -1,0 +1,4 @@
+label,value,lo,hi,table,claim,series,group,x,x_table
+"Plaintext, polynomial",0.007,,,tab:enc-compare,C28,neutral,,,
+"2PC, loopback",1.20,,,tab:enc-compare,C29,neutral,,,
+"CKKS, TenSEAL",20.8,,,tab:enc-compare,C28,neutral,,,

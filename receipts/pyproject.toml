@@ -1,0 +1,33 @@
+[project]
+name = "clara-receipts"
+version = "0.1.0"
+description = "Merkle source snapshots and signed answer receipts (in-toto Statement v1 in DSSE, Ed25519), with an independent verifier"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "cryptography==50.0.2",
+    "jsonschema==4.26.0",
+]
+
+[project.scripts]
+clara-receipts = "clara_receipts.cli:main"
+clara-receipts-verify = "clara_receipts_verify.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "hypothesis==6.170.13",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["clara_receipts", "verify/clara_receipts_verify"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"schemas" = "clara_receipts_verify/schemas"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"

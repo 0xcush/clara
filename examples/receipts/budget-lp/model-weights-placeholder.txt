@@ -1,0 +1,1 @@
+no model weights: example receipt for the format and the verifier

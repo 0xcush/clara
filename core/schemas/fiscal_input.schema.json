@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "clara.core.fiscal/0",
+  "title": "Fiscal and public-debt projection input",
+  "description": "Yearly debt dynamics. Every number is a decimal or p/q string. Shocks are added to every projection year; their sizes are the caller's (growth one standard deviation lower, interest +200 bp and primary balance -1 pt is the usual calibration). The initial stock is not shocked.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "initial", "years", "shocks"],
+  "properties": {
+    "schema_version": {"const": "clara.core.fiscal/0"},
+    "comment": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+    "initial": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["year", "debt"],
+      "properties": {
+        "year": {"$ref": "#/$defs/integer", "description": "calendar year of the opening debt stock; the first projection year is the next one"},
+        "debt": {"$ref": "#/$defs/number", "description": "opening debt/GDP"}
+      }
+    },
+    "years": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["year", "interest", "inflation", "growth", "primary_balance", "sfa"],
+        "properties": {
+          "year": {"$ref": "#/$defs/integer"},
+          "interest": {"$ref": "#/$defs/number", "description": "nominal effective interest rate i"},
+          "inflation": {"$ref": "#/$defs/number", "description": "GDP deflator inflation pi; 1+pi must be nonzero, including after no shock (inflation is not shocked)"},
+          "growth": {"$ref": "#/$defs/number", "description": "real GDP growth g; 1+g must be nonzero on the baseline and under the growth shock"},
+          "primary_balance": {"$ref": "#/$defs/number", "description": "primary balance/GDP pb"},
+          "sfa": {"$ref": "#/$defs/number", "description": "stock-flow adjustment/GDP"}
+        }
+      }
+    },
+    "shocks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["growth", "interest", "primary_balance"],
+      "properties": {
+        "growth": {"$ref": "#/$defs/number", "description": "added to g in the growth scenario and the combined scenario"},
+        "interest": {"$ref": "#/$defs/number", "description": "added to i in the interest scenario and the combined scenario"},
+        "primary_balance": {"$ref": "#/$defs/number", "description": "added to pb in the primary-balance scenario and the combined scenario"}
+      }
+    }
+  },
+  "$defs": {
+    "number": {"type": "string", "pattern": "^-?[0-9]+((\\.[0-9]+)|(/[0-9]+))?$"},
+    "integer": {"type": "string", "pattern": "^-?[0-9]+$"}
+  }
+}

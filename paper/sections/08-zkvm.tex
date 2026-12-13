@@ -1,0 +1,82 @@
+\section{Verifiable inference}
+\label{sec:zkvm}
+
+% claim C19 (dropped, not argued)
+A receipt names the weights and adapter that produced an answer, but nothing checks the name
+(\S\ref{sec:receipts}): a dishonest operator could run other weights and sign the same digests. A proof of
+inference would close that gap. This section reports two steps towards one, and the gap stays open: no model of
+ours is proved. A zkVM proof that the LP certificate check of \S\ref{sec:core} ran on committed inputs was cut from
+this month's scope.
+
+% claim C40
+\paragraph{A port of FlashProve to the A100.}
+FlashProve \cite{flashprove} is an Apache-2.0 zero-knowledge prover for transformer inference built for the H100
+(sm\_90). We ported it to the testbed's A100-SXM4-40GB (sm\_80, driver 535). The port is a patch pinned by sha256 against the upstream commit
+in \path{mpc/flashprove/UPSTREAM}; it changes kernels, launch shapes and build flags and leaves the protocol's
+parameters alone. Shared-memory tiles are resized to the A100's 163~KB per block, an exact one-entry-per-thread
+int8 GEMM takes over where cuBLAS reports \texttt{NOT\_SUPPORTED}, and the CUDA 13 binaries load on driver 535
+through cuda-compat 13.2. The build runs in a pinned Ubuntu container on the key host; the testbed cell verifies the
+bundle's sha256 before extracting and prints a heartbeat so the idle cull does not fire. The prover's own
+self-check caught one port bug, a barrier lost when the packed lookup table moved out of shared memory, which is
+fixed. The only recorded unit-test count predates the fix: 26 of 30 GPU unit tests passed, and the other 4 need
+arguments and run in a separate bench; no unit run after the fix is recorded.
+That bench times the lookup argument in four shapes on the A100: the fused kernel, which keeps one digits buffer
+so that the port fits in shared memory, takes between 63\% and 77\% of the unfused time (Table~\ref{tab:zkvm}).
+
+On FlashProve's own test model, built with the test options over made-up weights, commit passed, proving took
+about 1.5~s for a 4.2~MB proof, and the verifier accepted it (Table~\ref{tab:zkvm}). This is a port of a proof
+of inference on the upstream test model, not a proof about our system. Its soundness is the program's own
+accounting, 126 bits with proof-of-work and 96.5 without: the
+verifier prints it from a compiled bound and says itself that it is not a security level, and several of the
+bounds behind it are cited or argued upstream rather than machine-checked. Hiding is void on the testbed, whose administrators
+can read a live session, including the prover's secrets, the weights and every intermediate, so testbed runs
+measure performance and correctness only.
+
+% claim C41
+\paragraph{Integer-model fidelity.}
+Proving one of our models needs a pure-integer version of it whose greedy tokens match the float model's.
+\texttt{clara\_train/intmodel} implements a pure-integer prefill of the Gemma~4 text decoder: every value is an
+int64 fixed-point integer with a per-site exponent fixed at quantisation, one rounding rule (round half to even),
+lookup tables for exp, GELU-tanh, soft-capping and RoPE generated in exact decimal arithmetic, and a sha256
+commitment over the canonical serialisation of weights, scales, exponents and table rules. The float64 backends
+split each contraction so every partial sum is an integer exactly representable in a double; tests check that
+results agree bit for bit across backends, thread counts and batch sizes on the CPU. The fidelity job runs on the
+A100 on the base model at the eval job's pin, over held-out items of the governance set: the bf16 model generates
+greedily, one prefill of prompt and reply gives its argmax at every position, and the integer models, calibrated
+on the first 4 items' prompts and quantised per row, replay the same tokens. A determinism probe compares the integer
+logits on torch-CPU and on CUDA.
+
+Table~\ref{tab:zkvm} gives the token disagreement with bf16 on reply positions. With 8-bit weights and 16-bit
+activations (w8/a16) the integer model keeps the greedy reply token in at least 98\% of reply positions on both
+models (disagreement 0.019 on E4B and 0.007 on 12B over reply positions, 0.055 and 0.227 over prompt and reply
+positions); 12-bit activations, FlashProve's default width, are too coarse (0.162 and 0.337 over reply positions). The runs were verified on the
+key host with \texttt{bella/tools/fidelity\_check.py}: the commitments equal the records and the CPU--CUDA probe is
+identical. The commitment binds weights, scales and arithmetic; it is not a proof that a given output came from
+them, and no integer model of ours has been run through FlashProve.
+
+\begin{table}[t]
+\centering
+\caption{FlashProve on the testbed A100 (test model, made-up weights) and integer-model token disagreement with
+bf16. Soundness is the program's own accounting, not a security level.}
+\label{tab:zkvm}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\multicolumn{2}{@{}l}{\emph{FlashProve, test model}} \\
+Commit / verify & pass / accepted \\
+Prove time & about 1.5~s \\
+Proof size & 4.2~MB \\
+Soundness (program's accounting) & 126 bits with proof-of-work, 96.5 without \\
+GPU unit tests, before the fix (only count recorded) & 26 of 30 pass; 4 need arguments \\
+Lookup bench, fused / unfused (ms) & \\
+\quad layers & 104.6 / 156.9 \\
+\quad head & 119.1 / 176.8 \\
+\quad attention & 49.9 / 64.5 \\
+\quad tail & 26.2 / 41.7 \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Integer replay, reply positions}} \\
+E4B, w8/a16 / w8/a12 & 0.019 / 0.162 \\
+12B, w8/a16 / w8/a12 & 0.007 / 0.337 \\
+\bottomrule
+\end{tabular}
+\end{table}

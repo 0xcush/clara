@@ -1,0 +1,95 @@
+# What may exist in cleartext on the testbed. This is the only copy of the list: preflight.py,
+# manifest.py check --staged, pack.py and the R7 plaintext scan read it, and
+# tests/test_plaintext_scan.py asserts its exact contents. Paths are exact, '/'-separated and
+# matched segment by segment ('*' never crosses a '/'). Everything else must be an age file
+# (`age-encryption.org/v1`). No licensed public input is needed in the clear: the model and dataset
+# live in HF_HOME, outside the synced tree and CLARA_OUT.
+
+[bundle]
+reason = "bella code, docs, lock and config: cleartext only at its exact bundle-relative path with the sha256 listed in BUNDLE.json (manifest.py bundle)"
+
+# The remote store-synced home, relative to its top. Only what a push would add or change is checked.
+
+[[sync]]
+path = ".gitignore"
+reason = "git config at the top of the synced home"
+
+[[sync]]
+path = "proyectos/*/bella-launcher.ipynb"
+sources_sha256 = "452d39807b72c352088166ddc51810125664c122192cc8e176923568ed9878d0"
+reason = "the launcher notebook: its one cell must match one of the bundle's launchers (preflight.LAUNCHERS, one per job, the job's uploaded under this name) but for the sealed slot (empty or one age armor block); outputs are the job's progress lines"
+
+[[sync]]
+path = "proyectos/*/.ipynb_checkpoints/bella-launcher-checkpoint.ipynb"
+same_as = "../bella-launcher.ipynb"
+reason = "JupyterLab's checkpoint of the launcher, held to the launcher's own check (it may lag the autosaved file)"
+
+# CLARA_OUT and any staged run dir, relative to its top. Not synced; everything else is age.
+
+[[out]]
+path = "env-summary.txt"
+content = "version-lines"
+reason = "version strings only, written by node_check.py"
+
+# Files the platform writes in the synced home, not bella: JupyterLab's own settings, workspaces and runtime state
+# under ~/.jupyter, the NVIDIA driver's JIT cache under ~/.nv, and the Jupyter/IPython runtime below. CEDIA's own save pushes them in the clear; bella
+# neither writes them nor can stop that (THREAT_MODEL.md). preflight.py reports each as "platform file (not bella's)",
+# not a problem, after the after-wipe secret patterns: a secret pattern in one is still a problem. DIR/** is every
+# file below DIR and nothing else.
+
+[[platform]]
+path = ".jupyter/**"
+reason = "JupyterLab's own files (settings, workspaces, lab state), written by the platform"
+
+[[platform]]
+path = ".nv/**"
+reason = "the NVIDIA driver's CUDA JIT cache (ComputeCache), written by the platform"
+
+# The live Jupyter server and the launcher's IPython kernel own these while the session runs (connection files,
+# cookie and notebook secrets, the notebook signature db, the kernel's history): wiping them would break the
+# session, and they are not bella's, so they are listed here rather than removed by wipe-job. The bundle's own
+# bytecode is the other way round: ours, so prevented (-B, PYTHONDONTWRITEBYTECODE) and removed by wipe-job.
+
+[[platform]]
+path = ".local/share/jupyter/**"
+reason = "Jupyter's runtime and data dir (runtime/*.json, jupyter_cookie_secret, notebook_secret, nbsignatures.db)"
+
+[[platform]]
+path = ".ipython/**"
+reason = "IPython's profile dir (history.sqlite, startup/README), written by the kernel"
+
+# The testbed portal (and its assistant) writes the researcher profile, the project index and each project's
+# scaffold into the synced home at session start and commits them itself (a testbed run: the home repo was clean,
+# these were already in its history). Exact names, one project segment; a secret pattern in one is still a problem.
+
+[[platform]]
+path = "perfil.json"
+reason = "the portal's researcher profile (name, institution, discipline), written by the platform"
+
+[[platform]]
+path = "perfil.md"
+reason = "the portal's researcher profile as markdown, written by the platform"
+
+[[platform]]
+path = "proyectos/indice.json"
+reason = "the portal's project index, written by the platform"
+
+[[platform]]
+path = "proyectos/*/proyecto.json"
+reason = "a project's portal metadata (title, description, keywords), written by the platform"
+
+[[platform]]
+path = "proyectos/*/notas.md"
+reason = "a project's portal notes page, written by the platform"
+
+[[platform]]
+path = "proyectos/*/resultados.md"
+reason = "a project's portal results page, written by the platform"
+
+[[platform]]
+path = "proyectos/*/.chats/.gitkeep"
+reason = "the portal's empty chats dir marker"
+
+[[platform]]
+path = "proyectos/*/latex/.gitkeep"
+reason = "the portal's empty latex dir marker"

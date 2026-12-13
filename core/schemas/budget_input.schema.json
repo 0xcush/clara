@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "clara.core.lp.budget/1",
+  "title": "Budget allocation input, LP or MILP",
+  "description": "Version 0 documents (no kind, no budget_sweep) are still accepted. A program of kind integer or binary makes the instance a MILP.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "budget", "programs"],
+  "properties": {
+    "schema_version": {"enum": ["clara.core.lp.budget/0", "clara.core.lp.budget/1"]},
+    "comment": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+    "budget": {"$ref": "#/$defs/number"},
+    "budget_sweep": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/number"},
+                     "description": "budgets for the trade-off table; version 1 only"},
+    "programs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "benefit", "cost"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "kind": {"enum": ["continuous", "integer", "binary"],
+                   "description": "default continuous; integer needs integral lo and hi; binary is a go/no-go project (lo 0, hi 1) whose cost is its fixed cost; version 1 only"},
+          "benefit": {"$ref": "#/$defs/number"},
+          "cost": {"$ref": "#/$defs/number", "description": "per unit, >= 0"},
+          "lo": {"$ref": "#/$defs/number", "description": "default 0"},
+          "hi": {"oneOf": [{"$ref": "#/$defs/number"}, {"type": "null"}], "description": "absent or null: unbounded"}
+        }
+      }
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "programs"],
+        "anyOf": [{"required": ["cap"]}, {"required": ["floor"]}],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "programs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+          "cap": {"oneOf": [{"$ref": "#/$defs/number"}, {"type": "null"}], "description": "sum of member cost * x <= cap"},
+          "floor": {"oneOf": [{"$ref": "#/$defs/number"}, {"type": "null"}], "description": "sum of member cost * x >= floor"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "number": {"type": "string", "pattern": "^-?[0-9]+((\\.[0-9]+)|(/[0-9]+))?$"}
+  }
+}

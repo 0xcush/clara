@@ -1,0 +1,65 @@
+{
+  "format": "gemma4-it",
+  "note": "Pinned by revision and sha256. git_blob is the Hub tree oid and lfs_oid the Hub's LFS record, both read from https://huggingface.co/api/models/<repo>/tree/<revision> on 2026-11-08 and matched against the downloaded bytes. Both repos: licence apache-2.0, gated false (https://huggingface.co/api/models/<repo>/revision/<revision>).",
+  "read_at": "2026-11-08",
+  "models": [
+    {
+      "key": "gemma-4-E4B-it",
+      "repo": "google/gemma-4-E4B-it",
+      "revision": "4ecc2ba63bcac23ba4a767fc87025b1450f84c9c",
+      "licence": "apache-2.0",
+      "files": [
+        {
+          "path": "chat_template.jinja",
+          "url": "https://huggingface.co/google/gemma-4-E4B-it/resolve/4ecc2ba63bcac23ba4a767fc87025b1450f84c9c/chat_template.jinja",
+          "sha256": "0a2c8073c878ab1da004bee933a998606537bbb62016310352c7285c3f01c5b5",
+          "bytes": 18569,
+          "git_blob": "fbe3b59b625cd1b8850ea592d4203df6ec04684b"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "url": "https://huggingface.co/google/gemma-4-E4B-it/resolve/4ecc2ba63bcac23ba4a767fc87025b1450f84c9c/tokenizer_config.json",
+          "sha256": "9f4fec4b1dc6ecddf8f4a92e9caea5971c0e67d81309f3f9066a2bee8c362633",
+          "bytes": 3082,
+          "git_blob": "6068e357379d36f823c377e30efb101fa2c67fe4"
+        },
+        {
+          "path": "tokenizer.json",
+          "url": "https://huggingface.co/google/gemma-4-E4B-it/resolve/4ecc2ba63bcac23ba4a767fc87025b1450f84c9c/tokenizer.json",
+          "sha256": "91d9cf86906f78e197021fda88214d448e5c120665d0243a8e776e046986c6bc",
+          "bytes": 32156428,
+          "lfs_oid": "91d9cf86906f78e197021fda88214d448e5c120665d0243a8e776e046986c6bc"
+        }
+      ]
+    },
+    {
+      "key": "gemma-4-12B-it",
+      "repo": "google/gemma-4-12B-it",
+      "revision": "43c9d014b231474fa7212dbb48a762566c2b255d",
+      "licence": "apache-2.0",
+      "files": [
+        {
+          "path": "chat_template.jinja",
+          "url": "https://huggingface.co/google/gemma-4-12B-it/resolve/43c9d014b231474fa7212dbb48a762566c2b255d/chat_template.jinja",
+          "sha256": "ae53464bf3be25802b3a5b37def7fd89667067d7577049b3b2d74c4d8de4c6d4",
+          "bytes": 18683,
+          "git_blob": "4741bf6e4132ba23a5537f9d6e74e9a6d613d7cd"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "url": "https://huggingface.co/google/gemma-4-12B-it/resolve/43c9d014b231474fa7212dbb48a762566c2b255d/tokenizer_config.json",
+          "sha256": "a62f4e85a47c0c136edaaa3a4f591fd6783717299a9def47e5ad03a49f6a5eb9",
+          "bytes": 3089,
+          "git_blob": "6520cdc25462a5eba96fdac6d8cf3caa461feb35"
+        },
+        {
+          "path": "tokenizer.json",
+          "url": "https://huggingface.co/google/gemma-4-12B-it/resolve/43c9d014b231474fa7212dbb48a762566c2b255d/tokenizer.json",
+          "sha256": "9788bdb6a021b3170357cd3587b5d622b1177561ad3c5bf43d73728fd71aeacb",
+          "bytes": 32157161,
+          "lfs_oid": "9788bdb6a021b3170357cd3587b5d622b1177561ad3c5bf43d73728fd71aeacb"
+        }
+      ]
+    }
+  ]
+}

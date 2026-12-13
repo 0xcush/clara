@@ -1,0 +1,16 @@
+{
+  "schema_version": "clara.core.lp.budget/1",
+  "comment": [
+    "Floor on group g needs spend 8 but the budget is 5: 2a + 4b <= 5 and 2a + 4b >= 8.",
+    "Already the LP relaxation is infeasible: multipliers 1 on the budget row and 1 on the floor row",
+    "(-2a - 4b <= -8) sum to 0 <= -3. The Farkas ray certifies that no integer point exists either."
+  ],
+  "budget": "5",
+  "programs": [
+    {"id": "a", "kind": "integer", "benefit": "1", "cost": "2", "hi": "10"},
+    {"id": "b", "kind": "binary", "benefit": "3", "cost": "4"}
+  ],
+  "groups": [
+    {"id": "g", "programs": ["a", "b"], "floor": "8"}
+  ]
+}

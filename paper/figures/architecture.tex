@@ -1,0 +1,83 @@
+% F1: one answer end to end, where each part ran, and what an auditor re-checks versus trusts.
+% Bare tikzpicture; libraries: positioning, arrows.meta, fit, backgrounds, calc.
+\begin{tikzpicture}[
+    font=\footnotesize,
+    >={Stealth[length=4pt,width=3.5pt]},
+    box/.style={draw, rounded corners=1pt, align=center, inner sep=3pt, minimum height=7mm},
+    rechecked/.style={box, draw=claraaccent, line width=0.9pt},
+    trusted/.style={box, fill=black!12},
+    region/.style={draw=black!55, dashed, rounded corners=2pt, inner sep=5pt},
+    regionlabel/.style={anchor=south west, font=\footnotesize\bfseries, inner sep=1pt},
+    note/.style={font=\footnotesize, align=left, inner sep=1pt},
+    flow/.style={->, black!80},
+  ]
+  \definecolor{claraaccent}{RGB}{31,94,140}
+
+  % BELLA II session: the model and the pure executors.
+  \node[rechecked] (q) at (0.7,6.9) {Question};
+  \node[trusted] (m) at (3.3,6.9) {Model\\planner};
+  \node[box] (tc) at (8.45,6.9) {Typed tool calls\\JSON, schema-validated};
+  \node[rechecked] (snap) at (4.35,4.85) {Snapshot lookups\\content-addressed\\chunks, Merkle root};
+  \node[rechecked] (core) at (8.45,4.85)
+    {\texttt{clara\_core}\\LP/MILP + certificate\\and checker; appraisal;\\policy environment;\\microsimulation};
+  \path let \p1 = (snap.west), \p2 = (core.east) in coordinate (mid) at ({0.5*(\x1+\x2)}, 0);
+  \node[font=\footnotesize\itshape, inner sep=1pt, anchor=north] (pure) at (mid |- core.south)
+    {executors: same arguments, same result bytes};
+  \begin{scope}[on background layer]
+    \node[draw=black!40, rounded corners=1pt, inner sep=4pt, fit=(snap)(core)(pure)] (exec) {};
+  \end{scope}
+  \node[rechecked] (ans) at (0.95,4.85) {Cited answer\\with cite ids};
+
+  \draw[flow] (q) -- (m);
+  \draw[flow] (m) -- (tc);
+  \draw[flow] (tc) -- (tc |- exec.north);
+  \draw[flow] ([xshift=6mm]m.south |- exec.north) -- ([xshift=6mm]m.south)
+    node[pos=0.5, right=1pt, note] {tool results, cite ids};
+  \draw[flow] ([xshift=-7mm]m.south) |- (ans.east);
+
+  \begin{scope}[on background layer]
+    \node[region, fit=(q)(m)(tc)(exec)(ans)] (bella) {};
+  \end{scope}
+  \node[regionlabel] at (bella.north west) {BELLA II session (A100), open data only};
+
+  % key host: receipt build and signing; the signing key never leaves it.
+  \node[trusted] (rb) at (1.45,1.6) {Receipt build\\cite id $\to$ chunk\\and inclusion proof;\\re-solve core calls};
+  \node[trusted] (sign) at (5.05,1.6) {Sign with\\Ed25519 key\\(key host only)};
+  \node[rechecked] (rc) at (8.0,1.6) {Signed receipt\\DSSE envelope,\\in-toto Statement};
+  \draw[flow] (rb) -- (sign) node[pos=0.5, above=1pt, note] {digests};
+  \draw[flow] (sign) -- (rc);
+
+  \begin{scope}[on background layer]
+    \node[region, fit=(rb)(sign)(rc)] (vps) {};
+  \end{scope}
+  \node[regionlabel] at (vps.north west) {key host};
+
+  \draw[flow] (ans.south) -- (ans.south |- rb.north);
+  \node[note, anchor=south west] at ([xshift=2pt]ans.south |- vps.north)
+    {transcript, age-encrypted (\texttt{bella/pack.py}), decrypted on the key host};
+
+  % Auditor: what is re-checked and what has to be trusted.
+  \node[rechecked, align=left, anchor=west] (ver) at (11.05,1.6)
+    {\texttt{clara\_receipts\_verify}\\(no code shared with producer):\\signature over payload bytes;\\
+     inclusion proof per citation;\\bound digests, given artefacts};
+  \node[rechecked, align=left, above=3mm of ver.north west, anchor=south west] (chk)
+    {\texttt{clara\_core} checker:\\certificate, exact arithmetic;\\re-run on the input document};
+  \node[trusted, align=left, above=3mm of chk.north west, anchor=south west] (trust)
+    {Trusted, not re-checked:\\the signer's public key;\\Ed25519 EUF-CMA, SHA-256;\\
+     model name, code commit,\\which chunks are cited};
+  \draw[flow] (rc) -- (ver) node[pos=0.5, above=1pt, note] {receipt};
+
+  \begin{scope}[on background layer]
+    \node[region, fit=(trust)(chk)(ver)] (aud) {};
+  \end{scope}
+  \node[regionlabel] at (aud.north west) {Auditor};
+
+  \draw[flow] (sign.south) -- ++(0,-0.6) -| ([xshift=-8mm]ver.south)
+    node[pos=0.3, below=1pt, note] {public key, out of band};
+
+  % Legend.
+  \node[rechecked, minimum height=3mm, minimum width=5mm, inner sep=0pt] (l1) at (0.25,0.2) {};
+  \node[note, right=2pt of l1] {re-checked by the auditor};
+  \node[trusted, minimum height=3mm, minimum width=5mm, inner sep=0pt, below=1.5mm of l1] (l2) {};
+  \node[note, right=2pt of l2] {trusted, not re-checked};
+\end{tikzpicture}

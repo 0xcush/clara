@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://futuros.xyz/clara/receipts/schemas/receipt-v0.schema.json",
+  "title": "Clara answer receipt predicate v0",
+  "description": "Predicate of an in-toto Statement v1 with predicateType https://futuros.xyz/clara/receipt/v0. Every field is required; optional values are null. No timestamp: receipts are reproducible byte for byte.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "question_sha256", "answer_sha256", "snapshot", "citations", "model", "code_commit", "core"],
+  "properties": {
+    "schema_version": {"const": "clara.receipts.receipt/0"},
+    "question_sha256": {"$ref": "#/$defs/sha256", "description": "SHA-256 of the canonical text bytes of the question"},
+    "answer_sha256": {"$ref": "#/$defs/sha256", "description": "SHA-256 of the canonical text bytes of the answer; equals the statement subject digest"},
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "tree_size", "snapshot_id"],
+      "properties": {
+        "root": {"$ref": "#/$defs/sha256", "description": "RFC 9162 Merkle tree head over the snapshot leaves"},
+        "tree_size": {"type": "integer", "minimum": 0},
+        "snapshot_id": {"$ref": "#/$defs/sha256", "description": "SHA-256 of the JCS manifest without snapshot_id"}
+      }
+    },
+    "citations": {"type": "array", "items": {"$ref": "#/$defs/citation"}},
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "weights_sha256", "adapter_sha256"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "weights_sha256": {"$ref": "#/$defs/sha256"},
+        "adapter_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]}
+      }
+    },
+    "code_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$", "minLength": 40, "maxLength": 40},
+    "core": {"type": "array", "items": {"$ref": "#/$defs/core_call"}}
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64},
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chunk_id", "chunk_sha256", "leaf_hash", "inclusion_proof", "span"],
+      "properties": {
+        "chunk_id": {"type": "string", "minLength": 1},
+        "chunk_sha256": {"$ref": "#/$defs/sha256", "description": "SHA-256 of the canonical chunk bytes"},
+        "leaf_hash": {"$ref": "#/$defs/sha256", "description": "SHA256(0x00 || UTF8(chunk_id) || 0x00 || chunk digest)"},
+        "inclusion_proof": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["leaf_index", "path"],
+          "properties": {
+            "leaf_index": {"type": "integer", "minimum": 0},
+            "path": {"type": "array", "items": {"$ref": "#/$defs/sha256"}}
+          }
+        },
+        "span": {
+          "description": "Half-open range of Unicode code points within the chunk's canonical text, or null for the whole chunk",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["start", "end"],
+              "properties": {"start": {"type": "integer", "minimum": 0}, "end": {"type": "integer", "minimum": 1}}
+            },
+            {"type": "null"}
+          ]
+        }
+      }
+    },
+    "core_call": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["input_sha256", "output_sha256", "certificate_sha256"],
+      "properties": {
+        "input_sha256": {"$ref": "#/$defs/sha256"},
+        "output_sha256": {"$ref": "#/$defs/sha256"},
+        "certificate_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]}
+      }
+    }
+  }
+}

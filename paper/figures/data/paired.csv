@@ -1,0 +1,9 @@
+label,value,lo,hi,table,claim,series,group,x,x_table
+"Opus, 9-shot",+0.013,-0.030,+0.060,tab:eval-frontier,C33,opus,Adapter trained on gov-sft-v2,,
+"Grok, 9-shot",-0.023,-0.063,+0.017,tab:eval-frontier,C33,grok,Adapter trained on gov-sft-v2,,
+"Opus, zero-shot",-0.120,-0.170,-0.070,tab:eval-frontier,C33,opus,Adapter trained on gov-sft-v2,,
+"Grok, zero-shot",-0.147,-0.197,-0.093,tab:eval-frontier,C33,grok,Adapter trained on gov-sft-v2,,
+"Opus, 9-shot",-0.010,-0.053,+0.030,tab:eval-v3,C46,opus,Adapter trained on gov-sft-v3,,
+"Grok, 9-shot",-0.057,-0.100,-0.010,tab:eval-v3,C46,grok,Adapter trained on gov-sft-v3,,
+"Opus, zero-shot",-0.177,-0.230,-0.123,tab:eval-v3,C46,opus,Adapter trained on gov-sft-v3,,
+"Grok, zero-shot",-0.170,-0.227,-0.117,tab:eval-v3,C46,grok,Adapter trained on gov-sft-v3,,

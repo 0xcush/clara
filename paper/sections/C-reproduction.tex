@@ -1,0 +1,210 @@
+\section{Reproduction}
+\label{sec:reproduction}
+
+This appendix gives, for each result that carries a table in the paper, where its code lives, the command that
+produced it, the data it read and the job configuration that pinned it. Experiment ids are those of
+\path{paper/CLAIMS.md}. Until release the item files, the snapshot files and the adapters sit in a private
+Hugging Face repository, pinned by revision and sha256 in the job files; the adapters are age ciphertext there
+(Code, data and model availability). A reproduction outside our keys needs its own age recipients in \path{bella/keys/} and
+its own checkpoint repository in each job's \texttt{[checkpoint]} section, and then compares decrypted results with
+ours, not ciphertexts.
+
+% claim C14
+% claim C22
+% claim C32
+\subsection{Pinned inputs}
+Table~\ref{tab:repro-pins} lists the revisions every model run reads. The governance sets were built by
+\path{training/clara_train/build.py} with seed 20261107 (gov-sft-v2 at main 5839cb0 with
+\texttt{--max-items 5000 -{}-verticals appraisal,fiscal}, \path{bella/jobs/sft-qwen3-5-9b-gov-lr2.toml}); gov-sft-v3
+re-forms only the appraisal calls of that build (\path{training/APPRAISAL.md}). Every evaluation draws its 300 items
+from the three held-out splits with the stratified sample of \texttt{eval\_job.stratified\_sample}, seed 20261109,
+100 per split, and holds every file to its sha256 before use. The snapshot is the same for all runs:
+\texttt{data/gov-snapshot-v1/} at revision \texttt{3a6b8383}, read through \path{training/sources/manifest.json}
+and \path{training/sources/vdem_manifest.json} (V-Dem v16, vdemdata commit f4dd269).
+
+\begin{table}[h]
+  \centering
+  \caption{Data and model pins, by repository revision (first eight hex digits; the full values and every file's
+    sha256 are in the named jobs, each the file \texttt{bella/jobs/<name>.toml}).}
+  \label{tab:repro-pins}
+  \footnotesize
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}l>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.34\linewidth}@{}}
+    \toprule
+    Input & Revision & Read by & Job files \\
+    \midrule
+    gov-sft-v1 train (Gemma rendering) & \texttt{77a450e3} & E4B and 12B SFT & \texttt{sft-gemma-4-e4b-gov}, \texttt{sft-gemma-4-e4b-gov-lr2}, \texttt{sft-gemma-4-12b-gov} \\
+    gov-sft-v1 held-out splits & \texttt{500f2998} & v1 evaluations, fidelity & \texttt{eval-gemma-4-e4b-gov}, \texttt{eval-gemma-4-e4b-gov-lr2}, \texttt{eval-gemma-4-12b-gov}, \texttt{eval-gemma-4-e4b-grpo}, \texttt{fidelity-gemma-4-e4b}, \texttt{fidelity-gemma-4-12b} \\
+    gov-sft-v1 shot pool and GRPO prompts & \texttt{2c6de87b} & nine-shot, GRPO & \texttt{eval-gemma-4-e4b-gov}, \texttt{eval-gemma-4-e4b-gov-lr2}, \texttt{eval-gemma-4-12b-gov}, \texttt{grpo-gemma-4-e4b-gov} \\
+    gov-sft-v2 train & \texttt{3ad7a558} & Qwen SFT, E4B v2, sweep & \texttt{sft-qwen3-5-9b-gov}, \texttt{sft-qwen3-5-9b-gov-lr2}, \texttt{sft-qwen3-5-4b-gov-lr2}, \texttt{sft-gemma-4-e4b-gov-v2}, \texttt{sweep-qwen35-gov} \\
+    gov-sft-v2 splits and shots & \texttt{57f84fd5} & v2 evaluations, sweep & \texttt{eval-qwen3-5-9b-gov}, \texttt{eval-qwen3-5-9b-gov-lr2}, \texttt{eval-qwen3-5-9b-gov-lr2v}, \texttt{eval-qwen3-5-4b-gov-lr2}, \texttt{eval-gemma-4-e4b-gov-v2}, \texttt{sweep-qwen35-gov} \\
+    gov-sft-v3 train, splits and shots & \texttt{a662722e} & v3 SFT and evaluation & \texttt{sft-qwen3-5-9b-gov-v3}, \texttt{eval-qwen3-5-9b-gov-v3} \\
+    snapshot & \texttt{3a6b8383} & every evaluation, fidelity, sweep and GRPO run & every \texttt{eval-*}, \texttt{fidelity-*}, \texttt{sweep-qwen35-gov}, \texttt{grpo-gemma-4-e4b-gov} \\
+    Qwen/Qwen3.5-9B & \texttt{c2022362} & 9B runs & \texttt{sft-qwen3-5-9b-gov}, \texttt{sft-qwen3-5-9b-gov-lr2}, \texttt{sft-qwen3-5-9b-gov-v3}, \texttt{eval-qwen3-5-9b-gov}, \texttt{eval-qwen3-5-9b-gov-lr2}, \texttt{eval-qwen3-5-9b-gov-lr2v}, \texttt{eval-qwen3-5-9b-gov-v3} \\
+    Qwen/Qwen3.5-4B & \texttt{851bf6e8} & 4B runs and sweep & \texttt{sft-qwen3-5-4b-gov-lr2}, \texttt{eval-qwen3-5-4b-gov-lr2}, \texttt{sweep-qwen35-gov} \\
+    google/gemma-4-E4B-it & \texttt{4ecc2ba6} & E4B runs & \texttt{sft-gemma-4-e4b-gov}, \texttt{sft-gemma-4-e4b-gov-lr2}, \texttt{sft-gemma-4-e4b-gov-v2}, \texttt{eval-gemma-4-e4b-gov}, \texttt{eval-gemma-4-e4b-gov-lr2}, \texttt{eval-gemma-4-e4b-gov-v2}, \texttt{eval-gemma-4-e4b-grpo}, \texttt{grpo-gemma-4-e4b-gov}, \texttt{fidelity-gemma-4-e4b} \\
+    google/gemma-4-12B-it & \texttt{43c9d014} & 12B governance runs & \texttt{sft-gemma-4-12b-gov}, \texttt{eval-gemma-4-12b-gov}, \texttt{fidelity-gemma-4-12b} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Each evaluation job also pins its adapter by run, step and ciphertext sha256 (\texttt{[adapter]}); the headline
+adapter is step 312 of \texttt{sft-qwen3-5-9b-gov-lr2}, ciphertext \texttt{02814d4d\ldots}, and the v3 adapter step
+312 of \texttt{sft-qwen3-5-9b-gov-v3}, \texttt{65c33d6f\ldots}.
+
+% claim C1
+% claim C3
+% claim C10
+% claim C14
+% claim C17
+% claim C24
+% claim C27
+% claim C28
+% claim C33
+% claim C37
+% claim C38
+% claim C40
+% claim C41
+\subsection{Results and their commands}
+Table~\ref{tab:repro-map} maps each table to its experiment, where it ran and its entry point; the commands follow.
+Testbed jobs were launched from the job's launcher notebook (\path{bella/bella-launcher-<job>.ipynb}), which runs
+\path{bella/run.sh} through \path{bella/launch.py}; the driver that logs into the testbed names its host and our
+account and is withheld (Code, data and model availability).
+
+\begin{table}[h]
+  \centering
+  \caption{Tables of the paper, the experiment behind each, where it ran and its entry point.}
+  \label{tab:repro-map}
+  \footnotesize
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth}l>{\raggedright\arraybackslash}p{0.13\linewidth}>{\raggedright\arraybackslash}p{0.43\linewidth}@{}}
+    \toprule
+    Table & E & Ran on & Entry point \\
+    \midrule
+    \ref{tab:core-certificates}, \ref{tab:core-determinism} & E1, E2 & key host & \path{core/bench/run.py},
+      \path{core/bench/compare.py} \\
+    \ref{tab:receipt-overhead} & E5 & key host & \texttt{python -m attest} (\path{evals/attest/run.py}) \\
+    \ref{tab:sessions} & E6 & A100; key host & \texttt{sft-*}, \texttt{lora-*}, \texttt{grpo-*} jobs;
+      \path{paper/scripts/sessions_table.py} \\
+    \ref{tab:eval-qwen}, \ref{tab:eval-v3}, \ref{tab:eval-gemma}, \ref{tab:eval-paired}, \ref{tab:eval-shot},
+      \ref{tab:eval-subtype}, \ref{tab:app-family-qwen}, \ref{tab:app-family-gemma}, \ref{tab:app-family-e4b-lr} &
+      E8 & A100; key host & \texttt{eval-*} jobs; \texttt{agent.rescore}, \texttt{tables.compare},
+      \texttt{tables.subtype} \\
+    \ref{tab:eval-frontier}, \ref{tab:eval-frontier-v1} & E17 & key host & \texttt{python -m agent.run -{}-backend sub} \\
+    \ref{tab:ckks-agg}, \ref{tab:ckks-agg-err} & E14 & key host & \path{fhe/bench.py} \\
+    \ref{tab:enc-compare} & E15, E10 & key host & \path{fhe/bench_infer.py}, \path{mpc/twopc/bench.py},
+      \path{paper/scripts/plain_latency.py} \\
+    \ref{tab:twopc} & E10 & key host, loopback & \path{mpc/twopc/bench.py} \\
+    \ref{tab:app-sweep} & E18 & A100 & \texttt{sweep-qwen35-gov.toml} \\
+    \ref{tab:app-grpo} & E19 & A100; key host & \texttt{grpo-gemma-4-e4b-gov.toml},
+      \texttt{eval-gemma-4-e4b-grpo.toml} \\
+    \ref{tab:zkvm} & E20 & A100; key host & \path{mpc/flashprove/cells/}; \texttt{fidelity-gemma-4-*.toml},
+      \path{bella/tools/fidelity_check.py} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Core (E1, E2).}
+\begin{flushleft}\small
+\texttt{uv run -{}-project core python core/bench/run.py -{}-runs 5 -{}-out vps.json}\\
+\texttt{uv run -{}-project core python core/bench/run.py -{}-latex}\\
+\texttt{uv run -{}-project core python core/bench/compare.py vps.json OTHER.json}
+\end{flushleft}
+\texttt{run.py} exits non-zero when an instance has more than one output hash, or an unverified certificate whose
+status claims optimality; \texttt{compare.py} exits non-zero when the hashes of two machines differ
+(\path{core/README.md}).
+
+\paragraph{Testbed jobs (E6, E8, E18, E19, E20).}
+Each job file's header gives the \path{bella/run.sh} line its launcher executes through \path{bella/launch.py};
+for the headline adapter and its evaluation:
+\begin{flushleft}\small
+\texttt{bash bella/run.sh lora -{}-config bella/jobs/sft-qwen3-5-9b-gov-lr2.toml -{}-max-minutes 380
+  -{}-assistant-disabled-confirmed}\\
+\texttt{bash bella/run.sh lora -{}-config bella/jobs/eval-qwen3-5-9b-gov-lr2v.toml -{}-max-minutes 270
+  -{}-assistant-disabled-confirmed}
+\end{flushleft}
+On the key host the sealed outputs are opened and checked against the sealed index and the uploaded bundle, then
+rescored and paired:
+\begin{flushleft}\small
+\texttt{python bella/pack.py unpack RUN\_DIR -{}-identity IDENTITY -{}-dest DIR -{}-bundle bella.tar.gz}\\
+\texttt{uv run -{}-project evals -{}-python 3.11 python -m agent.rescore -{}-items ITEMS\ldots\ -{}-transcripts DIR}\\
+\texttt{uv run -{}-project evals -{}-python 3.11 python -m tables.compare -{}-run A DIR ITEMS\ldots\ -{}-run B \ldots\
+  -{}-cross A:COND B:COND}\\
+\texttt{uv run -{}-directory evals -{}-python 3.11 python -m tables.subtype -{}-run A DIR ITEMS -{}-condition tools-lora
+  -{}-family budget -{}-family memo}
+\end{flushleft}
+\texttt{paper/scripts/sessions\_table.py RECORD.json\ldots} builds Table~\ref{tab:sessions} from the decrypted
+training records. For E20, \path{bella/tools/fidelity_check.py} recomputes every disagreement rate from the
+fidelity jobs' decrypted output; the FlashProve cells are built by \path{mpc/flashprove/bundle.sh}.
+
+\paragraph{Receipts (E5).}
+\begin{flushleft}\small
+\texttt{uv run -{}-project evals -{}-python 3.11 python -m attest -{}-transcripts DIR -{}-manifest
+  training/sources/manifest.json -{}-vdem-manifest training/sources/vdem\_manifest.json -{}-snapshot-seed 20261107
+  -{}-key KEY -{}-passphrase-env NAME -{}-weights-sha256 HEX -{}-out OUT -{}-latex}
+\end{flushleft}
+The runs of Table~\ref{tab:receipt-overhead} used a throwaway signing key.
+
+\paragraph{Frontier baselines (E17).}
+\begin{flushleft}\small
+\texttt{uv run -{}-project evals -{}-python 3.11 python -m agent.run -{}-backend sub -{}-cli claude|cursor|orchllm -{}-model
+  ALIAS \ldots}
+\end{flushleft}
+The clients' versions are in \S\ref{sec:evaluation}. Their sampling is not under our control, so a rerun reproduces
+the procedure and not the transcripts.
+
+\paragraph{Encrypted computation (E10, E14, E15).}
+\begin{flushleft}\small
+\texttt{uv run -{}-project fhe python fhe/bench.py -{}-out DIR}\\
+\texttt{uv run -{}-project fhe python fhe/bench\_infer.py -{}-out DIR}\\
+\texttt{uv run -{}-project mpc/twopc -{}-python 3.11 python mpc/twopc/bench.py -{}-out DIR}
+\end{flushleft}
+\texttt{bench\_infer.py} without \texttt{--quick} runs 512 inputs five times with fresh keys;
+the recorded CKKS rerun is at commit 1640908 and the 2PC run at 685b90e (Table~\ref{tab:enc-compare}).
+
+% claim C1
+% claim C5
+% claim C13
+% claim C20
+% claim C47
+\subsection{Seeds and determinism conditions}
+\begin{itemize}
+  \item \emph{Core.} Output bytes are identical for identical input bytes on the key host (x86\_64, Python 3.11.17,
+    numpy 2.4.6, highspy 1.15.1; C1). Across architectures they are identical only with the x86\_64 wheel or, on
+    aarch64, the sdist built with \texttt{-ffp-contract=off}, which \path{core/pyproject.toml} selects; the stock
+    aarch64 wheel moves duals and ranging by one ulp and changes \texttt{certificate\_sha256},
+    \texttt{output\_sha256} and the \texttt{[core:\ldots]} citations (C47). The solver's thread settings are
+    recorded in the output, and two thread settings differ exactly in those fields and the hashes over them
+    (\path{core/README.md}). The seeded policy environment replays a trajectory from its seed (C5).
+  \item \emph{Training.} Every SFT job sets \texttt{[train] seed} 1234 and deterministic kernels (\S\ref{sec:model}). Resume after a
+    kill is bit-identical in the CPU drills only; no A100 run was compared bit for bit with an uninterrupted one
+    (C20).
+  \item \emph{Evaluation.} Open models decode greedily in bf16, \texttt{[eval] seed} 0, SDPA attention for the
+    Qwen tool conditions and eager for Gemma. Repeated greedy decoding was compared once, on 28 items under a code
+    change (C13), so a rerun on another GPU or software stack is not guaranteed to give the same transcripts.
+    Bootstrap intervals use 2,000 paired resamples with seed 0 (\path{evals/tables/compare.py}).
+  \item \emph{Data.} The build seed 20261107 fixes items, splits and the training mask; a rebuild of gov-sft-v2 wrote
+    byte-identical files (\path{bella/jobs/sft-qwen3-5-9b-gov-lr2.toml}).
+\end{itemize}
+
+% claim C3
+% claim C10
+% claim C24
+% claim C27
+% claim C28
+% claim C29
+% claim C48
+\subsection{Expected runtime}
+\emph{BELLA II A100.} Step time per training run is in Table~\ref{tab:sessions}: the governance SFT runs took 1.4~h
+(E4B on gov-sft-v1) to 4.4~h (the 9B on gov-sft-v2 at $1\times10^{-4}$ and on gov-sft-v3), and the 51 GRPO steps
+4.4~h. Each launch adds the contract suite and node checks
+before the first step, and sessions ran 8~h; a second launch in the same session needed about 305~min left (C48).
+The 9B evaluations of two conditions on 300 items each, eval-qwen3-5-9b-gov-lr2v and eval-qwen3-5-9b-gov-v3, each
+took two sessions; the evaluation records carry no per-item time.
+
+\emph{Key host.} Each core fixture solves and certifies in 3.471 to 36.181~ms (Table~\ref{tab:core-certificates}). A
+receipt signs in a median 1.652~ms and verifies in 45.054~ms (Table~\ref{tab:receipt-overhead}). CKKS aggregates take a
+median 15.8 to 1054.4~ms of homomorphic evaluation per workload, key generation and encryption excluded
+(Table~\ref{tab:ckks-agg-err}); CKKS inference of the MLP takes a median
+10.7~s per pass over 512 inputs and of the attention block 16.0~s; 2PC of the MLP costs 1.20~ms per input over
+loopback (C28, C29). All key-host figures were measured on a machine shared with other work, at load averages of 13 to 18 where the
+record gives one, so they bound an idle machine's from above. Building the unfused \texttt{highspy} on aarch64 costs about 12 CPU-minutes once per uv
+cache (\path{core/README.md}).

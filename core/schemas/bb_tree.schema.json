@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "clara.core.milp.bb_tree/1",
+  "title": "Exact branch-and-bound tree of the MILP checker",
+  "description": "Minimisation form (objective -benefit). Nodes in visit order: depth first, down child first. Each property's $ref names its value type; tests/test_exact_bb.py derives its tamper mutations from these types, so every field added here must have a mutation there.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "rules", "start_objective", "nodes"],
+  "properties": {
+    "format": {"$ref": "#/$defs/format"},
+    "rules": {"$ref": "#/$defs/rules"},
+    "start_objective": {"$ref": "#/$defs/nullable_rational",
+                        "description": "objective of the verified solver incumbent; null when the solver reported none"},
+    "nodes": {"type": "array", "items": {"$ref": "#/$defs/node"}}
+  },
+  "$defs": {
+    "format": {"const": "clara.core.milp.bb_tree/1"},
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["order", "branching", "prune", "node_pivot_cap"],
+      "properties": {
+        "order": {"const": "depth_first_down_first"},
+        "branching": {"const": "lowest_index_fractional"},
+        "prune": {"const": "bound_ge_best"},
+        "node_pivot_cap": {"$ref": "#/$defs/index", "description": "simplex iterations allowed per node LP"}
+      }
+    },
+    "index": {"type": "string", "pattern": "^(0|[1-9][0-9]*)$"},
+    "nullable_index": {"oneOf": [{"$ref": "#/$defs/index"}, {"type": "null"}]},
+    "rational": {"$ref": "lp_result.schema.json#/$defs/rational"},
+    "nullable_rational": {"oneOf": [{"$ref": "#/$defs/rational"}, {"type": "null"}]},
+    "nullable_rationals": {"oneOf": [{"type": "array", "items": {"$ref": "#/$defs/rational"}}, {"type": "null"}]},
+    "side": {"enum": ["root", "down", "up"]},
+    "lp": {"enum": ["solved", "infeasible"]},
+    "outcome": {"enum": ["branched", "pruned_infeasible", "pruned_bound", "integral"]},
+    "basis": {
+      "oneOf": [
+        {"type": "array", "items": {"enum": ["basic", "lower", "upper", "zero"]},
+         "description": "n + m statuses in the extended form of lp/basis.py: columns, then row slacks"},
+        {"type": "null"}
+      ]
+    },
+    "farkas": {"$ref": "#/$defs/nullable_rationals", "description": "exact Farkas ray of an infeasible node LP"},
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "parent", "side", "lp", "bound", "basis", "farkas", "outcome", "branch_column",
+                   "branch_value", "x"],
+      "properties": {
+        "id": {"$ref": "#/$defs/index", "description": "position in nodes"},
+        "parent": {"$ref": "#/$defs/nullable_index"},
+        "side": {"$ref": "#/$defs/side", "description": "down: x_j <= floor(v); up: x_j >= floor(v) + 1"},
+        "lp": {"$ref": "#/$defs/lp"},
+        "bound": {"$ref": "#/$defs/nullable_rational", "description": "exact node LP optimum"},
+        "basis": {"$ref": "#/$defs/basis"},
+        "farkas": {"$ref": "#/$defs/farkas"},
+        "outcome": {"$ref": "#/$defs/outcome"},
+        "branch_column": {"$ref": "#/$defs/nullable_index"},
+        "branch_value": {"$ref": "#/$defs/nullable_rational", "description": "the column's fractional LP value v"},
+        "x": {"$ref": "#/$defs/nullable_rationals", "description": "leaf solution of an integral node"}
+      }
+    }
+  }
+}

@@ -1,0 +1,195 @@
+\section{Deterministic core}
+\label{sec:core}
+
+\texttt{clara\_core} takes a typed document and returns a result together with a certificate that a separate
+checker verifies without calling the solver. It produces every budget allocation, project appraisal, fiscal
+scenario and policy simulation an answer states; the lighter arithmetic of lookups, namely changes, growth rates,
+rankings and gaps to the best value among the countries, is done exactly by the \texttt{compute} tool over the looked-up values and does
+not pass through the core (\S\ref{sec:system}). The interfaces are LP and MILP budget allocation with sensitivity
+and a budget trade-off table, a seeded multi-year fiscal policy environment, public-investment appraisal (NPV,
+benefit-cost ratio, payback, IRR). Appraisal and the debt scenarios carry their own re-deriving verifiers. The
+core also holds a static tax-transfer microsimulation with its own re-deriving verifier, a module with no experiment in this
+paper. This section concentrates on the optimisation path and on determinism, the two properties the receipts rely
+on. There is no input-output module.
+
+Inputs and outputs are canonical JSON in the RFC 8785 form \cite{rfc8785}
+restricted to objects, arrays, strings, booleans and null: every number is a string, inputs are decimals or
+exact rationals $p/q$, and solver floats are written as their shortest round-trip decimal so that a reader
+recovers the exact double. Each result
+carries \texttt{input\_sha256}, \texttt{certificate\_sha256} and
+\texttt{output\_sha256} over those canonical bytes; these are the digests a receipt binds
+(\S\ref{sec:receipts}).
+
+\paragraph{Budget model and certificate.}
+Programs $i$ have per-unit benefit and cost and bounds; group caps and floors and a total budget constrain
+spend, and the objective is total benefit. The model lowers to one general form,
+\[
+  \min\; c^\top x \quad \text{s.t.}\quad A_{\mathrm{ub}}x \le b_{\mathrm{ub}},\;\; A_{\mathrm{eq}}x = b_{\mathrm{eq}},\;\; l \le x \le u ,
+\]
+with $c = -\mathit{benefit}$, which is all the solver (HiGHS \cite{huangfu2018highs}) and the checker see.
+Duals follow the solver's convention: $A^\top y + r = c$ with $y_i \le 0$ on inequality rows, $y_i$ free on
+equality rows, $r_j \le 0$ where $l_j = -\infty$ and $r_j \ge 0$ where $u_j = +\infty$. With
+$r^{+} = \max(r,0)$ and $r^{-} = \max(-r,0)$ the dual objective is
+$D(y,r) = b^\top y + \sum_{l_j > -\infty} l_j r^{+}_j - \sum_{u_j < \infty} u_j r^{-}_j$.
+
+% claim C2
+\textbf{Claim (proven; LP optimality).} \emph{Assume the checker implements the conditions below as written. If it
+accepts a certificate in exact mode, the exact vertex of the reported basis is an optimal solution of the
+LP as stated in the input document and the reported point lies within the stated tolerance of it. If it
+accepts in tolerance mode, the claim is only that the residuals below are within their bounds; no optimality is
+claimed.}
+The argument is weak duality. For any primal-feasible $x$ and dual-feasible $(y,r)$,
+$c^\top x = y^\top A x + r^\top x$. Each $y_i \le 0$ on a row with $A_i x \le b_i$ gives
+$y_i A_i x \ge y_i b_i$, and equality rows contribute $y_i b_i$ exactly, so $y^\top A x \ge b^\top y$.
+Since $l \le x \le u$ and the sign conditions zero $r^{+}_j$ on unbounded-below columns and $r^{-}_j$ on
+unbounded-above ones, $r^\top x \ge \sum_j l_j r^{+}_j - \sum_j u_j r^{-}_j$. Hence $c^\top x \ge D(y,r)$.
+A primal-feasible $x^\star$ and dual-feasible $(y^\star, r^\star)$ with $c^\top x^\star = D(y^\star,r^\star)$
+therefore satisfy $c^\top x \ge c^\top x^\star$ for every feasible $x$. In exact mode, used when the number of
+variables $n$ plus the number of constraints $m$ is at most 200, the checker takes the solver's reported basis, solves the square basis system and its
+transpose by Gaussian elimination over \texttt{Fraction}, and requires the exact vertex to be primal
+feasible, the exact duals dual feasible and the gap to be exactly zero; it also requires the reported floats
+to lie within $\mathit{tol}\cdot\max(1,|\text{exact}|)$ of the exact values, with $\mathit{tol} = 10^{-9}$. A
+singular basis or an infeasible exact point fails the certificate, with no fallback. Above that size the
+checker converts every reported float to its exact rational value and bounds the primal, dual-sign and
+stationarity residuals by $\mathit{tol}$ times the data scale (the largest absolute entry of $A$, $b$, $c$ and the
+finite bounds, and at least 1) and the complementarity and gap residuals by $\mathit{tol}$ times the objective scale
+(the larger of 1, $|c^\top x|$ and $|D|$). An accepted certificate then states these residual bounds and nothing
+more: no bound on the objective gap to the true optimum is derived from them, and the result is not called
+optimal.
+Infeasibility is certified by a Farkas ray checked exactly: $y \le 0$ on inequality rows and
+$y^\top b > \sum_j \max_{l_j \le x_j \le u_j} (A^\top y)_j x_j$, which contradicts
+$y^\top b \le y^\top A x$ for any feasible $x$. The same weak-duality bound yields a \emph{safe dual bound}
+from any reported duals clipped to the right signs, with $r$ recomputed exactly. The checker modules import
+only numpy, \texttt{fractions} and the standard library, and an import test keeps them and the
+\texttt{verify} path free of the solver; \texttt{verify} rebuilds the whole result from the input and the
+solver-reported fields and accepts only a byte-for-byte match. Exact LP verification of this kind follows
+\cite{applegate2007exactlp}.
+
+% claim C4
+\paragraph{MILP.}
+The solver's branch-and-bound tree is not checkable, so its bound and gap are reported under
+\texttt{solver\_claims} and never used as proof. The checker verifies the incumbent instead: each integer
+column must lie within $10^{-9}$ of an integer, is snapped (every snap is listed), the integer columns are
+fixed, the remaining LP is certified, and the resulting point must satisfy every row and bound with zero
+violation in exact arithmetic. The bound comes from the certified LP relaxation: its exact optimum in exact
+mode, its safe dual bound in tolerance mode. The difference is reported as \texttt{certified\_gap}; a nonzero
+gap gives the status \texttt{measured\_gap}, which states the interval containing the optimum and claims no
+optimality. When the relaxation leaves a gap or cannot witness infeasibility, an exact branch-and-bound over
+\texttt{Fraction} runs within fixed limits (at most 30 integer columns, $n + m \le 200$, a node cap of 20000);
+its tree is emitted as canonical JSON, bound into \texttt{certificate\_sha256}, and replayed by a verifier that
+never calls the simplex. Outside those limits nothing is claimed from a partial tree. Only
+\texttt{proven\_optimal} results, with a certified gap of exactly zero and a named proof, use the word
+optimal, and tests enforce this. Completed trees are also exported as VIPR certificates
+\cite{cheung2017vipr} and checked by an in-repository replay and by the upstream checker.
+
+% claim C3
+\paragraph{Certificates on the suite.}
+The determinism suite is 12 hand-worked LP and MILP budget fixtures, each with its arithmetic written in the
+file; none is drawn from open budget data. All 12 return a certificate the independent checker accepts
+(Table~\ref{tab:core-certificates}). The fixtures cover a primal-degenerate LP, LP and MILP infeasibility,
+a MILP whose relaxation is already integral, and MILPs whose relaxation leaves a gap that the exact
+branch-and-bound closes. The suite tests the certificate logic on small fixtures; solve and check times on budgets
+of realistic size are not measured.
+
+\begin{table}[t]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{llllrrc}
+    \toprule
+    Instance & Class & Status & Check & Bound & ms & Hashes \\
+    \midrule
+    \texttt{budget\_bounds}       & LP   & optimal                       & exact               & $-29/3$ & 4.147 & 1 \\
+    \texttt{budget\_groups}       & LP   & optimal                       & exact               & $-63$ & 4.744 & 1 \\
+    \texttt{budget\_small}        & LP   & optimal                       & exact               & $-49$ & 3.522 & 1 \\
+    \texttt{degenerate}           & LP   & optimal                       & exact               & $-30$ & 3.506 & 1 \\
+    \texttt{infeasible}           & LP   & infeasible                    & exact (Farkas)      & -- & 4.463 & 1 \\
+    \texttt{lp\_ranging}          & LP   & optimal                       & exact               & $-49$ & 21.686 & 1 \\
+    \texttt{milp\_bb\_group}      & MILP & \texttt{proven\_optimal}       & exact B\&B          & 16.2 & 32.632 & 1 \\
+    \texttt{milp\_bb\_knapsack}   & MILP & \texttt{proven\_optimal}       & exact B\&B          & 16.2 & 36.181 & 1 \\
+    \texttt{milp\_gap}            & MILP & \texttt{proven\_optimal}       & exact B\&B          & 14.5 & 14.295 & 1 \\
+    \texttt{milp\_infeasible}     & MILP & \texttt{infeasible\_certified} & relaxation (Farkas) & -- & 3.471 & 1 \\
+    \texttt{milp\_int\_infeasible} & MILP & \texttt{infeasible\_certified} & exact B\&B         & -- & 16.358 & 1 \\
+    \texttt{milp\_zero\_gap}      & MILP & \texttt{proven\_optimal}       & relaxation          & 10.5 & 7.517 & 1 \\
+    \bottomrule
+  \end{tabular}
+  \caption{LP/MILP certificates on the determinism suite (key host, \texttt{core/bench/run.py --latex}). \emph{Check}
+    is the strongest check that passed: the exact LP certificate, an exact Farkas ray, the certified relaxation, or
+    a completed exact branch-and-bound. On every feasible instance the exact primal and dual residuals and the
+    duality gap are zero and the certified gap is zero; \emph{Bound} is the exact dual objective for LP and the
+    certified relaxation bound for MILP. \emph{ms} is the median wall time of one call to the core's solve entry
+    point, which solves, builds the certificate and runs the exact check, over the in-process runs, at a key-host load
+    average of 15 to 18 on 16 cores. \emph{Hashes}
+    counts distinct \texttt{output\_sha256} values per instance over the in-process solves and a fresh
+    subprocess.}
+  \label{tab:core-certificates}
+\end{table}
+
+% claim C1
+\paragraph{Determinism.}
+Every option that can change the output is recorded in it, since receipts bind the output hash: the HiGHS
+version and every option handed to it (one thread, fixed random seed, presolve setting, feasibility
+tolerances, simplex strategy), and the checker's branch-and-bound limits. On the key host (x86\_64, Python
+3.11.17, numpy 2.4.6, highspy 1.15.1) each of the 12 instances has one output hash over 5 in-process solves
+and a fresh subprocess with a pinned hash seed (Table~\ref{tab:core-determinism}). A separate test runs every
+fixture in fresh processes at one and at four threads; the two settings differ only in the recorded thread
+option and the hashes over it. The determinism suite itself has run only on the key host. Across machines the
+evidence is narrower: the 114 core calls the adapters made during evaluation on the BELLA II node, with the core
+from the bundle's commit, re-solve on the key host to the same output hash (\S\ref{sec:receipts}). Those are the
+budget, appraisal and fiscal inputs the models happened to build, not the suite's instances, and the node's
+library versions come from the bundle's hash-locked requirements rather than from a recorded platform report.
+
+% claim C47
+The byte-identity claim is conditional on the build. Results carry HiGHS's reported floats, so the hashes over them
+are a property of the input together with the compiled solver, not of the input alone. The manylinux x86\_64
+\texttt{highspy} wheel, which the key host and the node install, has no fused multiply-adds; the aarch64 wheel of the same
+version has them and moves a ranging value by one ulp (\S\ref{sec:limitations}). On aarch64 the core's
+\texttt{pyproject.toml} therefore builds \texttt{highspy} 1.15.1 from its sdist with \texttt{-ffp-contract=off}, and a
+guard test pins that ranging value and the x86\_64 \texttt{output\_sha256} of one budget document. What we claim is
+that the same input gives the same bytes under the same HiGHS version built with the same floating-point flags; a
+build with other flags, even of the same version, need not.
+
+\begin{table}[t]
+  \centering
+  \small
+  \begin{tabular}{lllll}
+    \toprule
+    Machine & Python & numpy & highspy & Hashes per instance \\
+    \midrule
+    key host (x86\_64) & 3.11.17 & 2.4.6 & 1.15.1 & 1 (12 instances) \\
+    BELLA II node (A100) & -- & -- & -- & not recorded \\
+    Mac offload VM & -- & -- & -- & not recorded \\
+    \bottomrule
+  \end{tabular}
+  \caption{Determinism by machine. Each instance is solved 5 times in process and once in a fresh subprocess;
+    the last column is the number of distinct \texttt{output\_sha256} values per instance. Cross-machine
+    rows are empty until \texttt{core/bench/compare.py} has a record from that machine.}
+  \label{tab:core-determinism}
+\end{table}
+
+% claim C5
+\paragraph{Seeded simulation.}
+The policy environment advances the debt identity
+$d_t = d_{t-1}(1+i_t)/((1+\pi_t)(1+g_t)) - pb_t + sfa_t$ in exact rational arithmetic, with growth responding
+to public investment and to the primary balance through two coefficients that every configuration states, since
+the parser fills none in. The documented defaults, $3/2$ for the change in public investment and $-9/10$ for the
+change in the primary balance, are two-year cumulative multipliers for Latin America \cite{imf2018reowhd}, applied
+as one-year coefficients on growth by our choice. Public investment is a share of primary spending, which is revenue
+minus the primary balance, so investment sits inside the primary balance.
+Shocks come from a fully specified generator, the 64-bit linear congruential generator with the MMIX
+constants, four draws per year in a fixed order, so another implementation can replay a seed without this
+code. For a fixed seed, configuration and action sequence the episode is byte-identical across calls and
+between \texttt{replay} and step-by-step use, an independent \texttt{verify\_episode} accepts it, and a
+different seed changes the shocks; a test asserts each of these.
+
+\paragraph{Debt scenarios and appraisal.}
+The \texttt{fiscal\_scenarios} tool applies the same debt identity to a stated path with no growth response: real
+growth, the effective interest rate and the primary balance are inputs, which the generated questions state as
+assumptions, and the opening debt and inflation come from the snapshot where it has them. The appraisal discount
+rate is a required field of the input document with no default; the generated questions state a real rate of 6,
+8, 10 or 12 percent as an assumption. Appraisal discounts the flows as given and applies no social or shadow
+prices.
+
+% claim C6
+Input-output multipliers \cite{leontief1936io} are not implemented in the core; checking them against a
+published open table is future work and not a result of this paper.

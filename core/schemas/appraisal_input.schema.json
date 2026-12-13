@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "clara.core.appraisal/0",
+  "title": "Public investment appraisal input",
+  "description": "One or more projects with yearly benefits and costs (year 0 first), a real discount rate, and optionally a budget under which the NPV-maximising subset is chosen. Every number is a decimal or p/q string.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "discount_rate", "projects"],
+  "properties": {
+    "schema_version": {"const": "clara.core.appraisal/0"},
+    "comment": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+    "discount_rate": {"$ref": "#/$defs/number", "description": "real discount rate, strictly greater than -1"},
+    "select": {"type": "boolean", "description": "choose the NPV-maximising subset whose year-0 costs fit budget"},
+    "budget": {"$ref": "#/$defs/number", "description": "required when select is true; year-0 costs of the chosen projects sum to at most this"},
+    "sensitivity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rate_points": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/number"},
+                        "description": "percentage points, as fractions of 1 (0.01 is one point). Default ±1 and ±2. Each is applied as a signed pair."},
+        "benefit_shifts": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/number"},
+                           "description": "relative shifts. Default 0.1 and 0.2, applied as scales 1±shift on every benefit."},
+        "cost_shifts": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/number"},
+                        "description": "relative shifts. Default 0.1 and 0.2, applied as scales 1±shift on every cost."}
+      }
+    },
+    "projects": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "benefits", "costs"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "benefits": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/number"}},
+          "costs": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/number"},
+                    "description": "same length as benefits. Year-0 cost must be >= 0 when select is true."}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "number": {"type": "string", "pattern": "^-?[0-9]+((\\.[0-9]+)|(/[0-9]+))?$"}
+  }
+}

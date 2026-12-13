@@ -1,0 +1,107 @@
+% F2: the DSSE envelope over the in-toto Statement, what each predicate field is checked against,
+% and one RFC 9162 inclusion path (leaf_index 2 of tree_size 5) to the signed root.
+% Field names: receipts/clara_receipts/receipt.py, receipts/clara_receipts/dsse.py,
+% receipts/schemas/receipt-v0.schema.json. Bare tikzpicture; libraries: positioning, arrows.meta,
+% fit, backgrounds, calc.
+\begin{tikzpicture}[
+    font=\footnotesize,
+    >={Stealth[length=4pt,width=3.5pt]},
+    field/.style={anchor=west, inner sep=1pt, font=\footnotesize\ttfamily\frenchspacing},
+    outside/.style={anchor=west, inner sep=1.5pt, text=claraaccent},
+    signer/.style={anchor=west, inner sep=1.5pt, fill=black!12},
+    plain/.style={anchor=west, inner sep=1.5pt},
+    frame/.style={draw, rounded corners=1pt, inner sep=3pt},
+    framelabel/.style={anchor=west, inner sep=1pt, font=\footnotesize\bfseries},
+    tnode/.style={draw, rounded corners=1pt, minimum width=6.5mm, minimum height=5mm, inner sep=1pt},
+    onpath/.style={tnode, fill=claraaccent!25, draw=claraaccent},
+    recomputed/.style={tnode, line width=1pt},
+    other/.style={tnode, draw=black!45, text=black!60},
+  ]
+  \definecolor{claraaccent}{RGB}{31,94,140}
+  \def\fx{0.6}   % predicate fields
+  \def\sx{0.95}  % citation sub-fields
+  \def\tx{7.8}   % "checked against" column
+  \def\dy{0.35}
+  \def\py{6.3}   % first predicate row
+
+  % Envelope and statement fields.
+  \node[framelabel] (envl) at (0.1,8.72) {DSSE envelope: Ed25519 over PAE(payloadType, payload)};
+  \node[field] (pt) at (0.25,8.32) {payloadType: application/vnd.in-toto+json};
+  \node[framelabel] (stl) at (0.4,7.86) {payload: in-toto Statement v1, JCS bytes};
+  \node[field] (ty) at (0.5,7.5) {\_type, predicateType};
+  \node[field] (sub) at (0.5,7.18) {subject[0]: name "answer", digest.sha256};
+  \node[plain] (subt) at (\tx,7.18) {= answer\_sha256};
+  \coordinate (tagedge) at (\tx+2.9,\py);
+  \node[framelabel] (predl) at (0.55,6.68) {predicate, schema\_version clara.receipts.receipt/0};
+
+  % Predicate fields and what each is checked against.
+  \node[field] (q) at (\fx,\py) {question\_sha256};
+  \node[outside] at (\tx,\py) {question text};
+  \node[field] at (\fx,\py-\dy) {answer\_sha256};
+  \node[outside] at (\tx,\py-\dy) {answer text};
+  \node[field] at (\fx,\py-2*\dy) {snapshot: root, tree\_size};
+  \node[outside] (srt) at (\tx,\py-2*\dy) {manifest};
+  \node[field] at (\fx,\py-3*\dy) {snapshot.snapshot\_id};
+  \node[outside] at (\tx,\py-3*\dy) {manifest};
+  \node[field] at (\fx,\py-4*\dy) {citations[i]};
+  \node[signer] at (\tx,\py-4*\dy) {signer: which, order};
+  \node[field] at (\sx,\py-5*\dy) {chunk\_id, chunk\_sha256, leaf\_hash};
+  \node[outside] at (\tx,\py-5*\dy) {manifest leaf};
+  \node[field] at (\sx,\py-6*\dy) {inclusion\_proof: leaf\_index, path};
+  \node[outside] at (\tx,\py-6*\dy) {signed root};
+  \node[field] at (\sx,\py-7*\dy) {span};
+  \node[signer] at (\tx,\py-7*\dy) {signer (in bounds)};
+  \node[field] at (\fx,\py-8*\dy) {model.name};
+  \node[signer] at (\tx,\py-8*\dy) {signer only};
+  \node[field] at (\fx,\py-9*\dy) {model: weights\_sha256, adapter\_sha256};
+  \node[outside] at (\tx,\py-9*\dy) {weight files};
+  \node[field] at (\fx,\py-10*\dy) {code\_commit};
+  \node[signer] at (\tx,\py-10*\dy) {signer only};
+  \node[field] (co0) at (\fx,\py-11*\dy) {core[j]: input\_sha256, output\_sha256,};
+  \node[outside] (cot) at (\tx,\py-11*\dy) {core files, re-run};
+  \node[field] (co) at (\sx,\py-12*\dy) {certificate\_sha256};
+
+  \node[field] (sg) at (0.25,\py-12*\dy-0.6) {signatures[0]: keyid, sig};
+  \node[outside] (sgt) at (\tx,\py-12*\dy-0.6) {public key};
+
+  % Nested frames: predicate inside the statement inside the envelope.
+  \begin{scope}[on background layer]
+    \node[frame, draw=black!60, fit=(predl)(q)(co)(cot)(tagedge)] (pred) {};
+    \node[frame, fit=(stl)(ty)(sub)(subt)(pred)] (st) {};
+    \node[frame, line width=0.9pt, fit=(envl)(pt)(st)(sg)(sgt)] (env) {};
+  \end{scope}
+
+  % RFC 9162 tree with tree_size 5: the root's children are the 4-leaf subtree and leaf 4.
+  \def\ly{3.55}
+  \node[other] (l0) at (11.55,\ly) {$\ell_0$};
+  \node[other] (l1) at (12.3,\ly) {$\ell_1$};
+  \node[recomputed] (l2) at (13.05,\ly) {$\ell_2$};
+  \node[onpath] (l3) at (13.8,\ly) {$\ell_3$};
+  \node[onpath] (l4) at (15.4,\ly) {$\ell_4$};
+  \node[onpath] (n01) at ($(l0)!0.5!(l1)+(0,0.7)$) {$n_{01}$};
+  \node[recomputed] (n23) at ($(l2)!0.5!(l3)+(0,0.7)$) {$n_{23}$};
+  \node[recomputed] (n03) at ($(n01)!0.5!(n23)+(0,0.7)$) {$n_{0..3}$};
+  \node[recomputed, minimum width=9mm] (root) at (13.95,\py-2*\dy) {root};
+  \foreach \c/\p in {l0/n01, l1/n01, l2/n23, l3/n23, n01/n03, n23/n03, n03/root, l4/root}
+    \draw[black!60] (\c.north) -- (\p.south);
+
+  \node[anchor=south, inner sep=1pt, font=\footnotesize\bfseries] at ([yshift=2pt]root.north)
+    {snapshot tree, RFC 9162};
+  \draw[->, claraaccent, line width=0.8pt] (srt.east) -- (root.west)
+    node[pos=0.72, above=0pt, inner sep=1pt] {signed};
+  \node[anchor=north, inner sep=1pt] at ([yshift=-2pt]l2.south) {leaf\_index 2};
+  \node[anchor=north west, align=left, inner sep=1pt] at (11.2,2.75)
+    {leaf: SHA256(0x00 $\|$ chunk\_id\\
+     \hspace*{4.5em}$\|$ 0x00 $\|$ chunk\_sha256)\\
+     node: SHA256(0x01 $\|$ left $\|$ right)};
+
+  % Legend.
+  \node[outside] (k3t) at (0.05,0.45) {manifest};
+  \node[plain, right=1pt of k3t] (k3) {checked against an artefact, manifest or signed root};
+  \node[signer, right=5mm of k3] (k4) {signer only};
+  \node[plain, right=1pt of k4] {bound, checked against nothing else};
+  \node[onpath, minimum width=5mm, minimum height=3mm] (k1) at (0.35,0.9) {};
+  \node[plain, right=1pt of k1] {inclusion\_proof.path for leaf\_index 2};
+  \node[recomputed, minimum width=5mm, minimum height=3mm, anchor=west] (k2) at (k4.west |- k1) {};
+  \node[plain, right=1pt of k2] {recomputed by the verifier};
+\end{tikzpicture}

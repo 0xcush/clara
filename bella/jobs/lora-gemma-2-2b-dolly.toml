@@ -1,0 +1,96 @@
+# First BELLA II A100 job: LoRA on google/gemma-2-2b (base, 2.6B parameters) over
+# databricks/databricks-dolly-15k. Read and validated by bella/lora.py (unknown keys, an unpinned
+# revision, a dataset without a licence or a model off `allowed_models` are refused).
+#
+#   bash bella/run.sh lora --config bella/jobs/lora-gemma-2-2b-dolly.toml --max-minutes 40 --assistant-disabled-confirmed
+#
+# Licence: the model is under the Gemma Terms of Use and the Gemma Prohibited Use Policy, not an
+# OSI licence. The adapter this job trains is a Model Derivative under those terms: it stays
+# age-encrypted and private and is not distributed. Both URLs and the date the token's account
+# accepted the terms go into the run record.
+
+[job]
+name = "lora-gemma-2-2b-dolly"
+# Models this config may name. Gemma line only; the next job,
+# google/gemma-2-9b, is added here with its own pinned revision once this one has run.
+allowed_models = ["google/gemma-2-2b"]
+# The bundle is bound to this job's key (keys/jobs/lora-gemma-2-2b-dolly.recipient, the public line make_blob.py
+# new-job prints): a missing record or a key for another job refuses before any download (exit 8).
+bound_recipient = true
+
+[model]
+id = "google/gemma-2-2b"
+# main on the hub, read anonymously from https://huggingface.co/api/models/google/gemma-2-2b on 2026-10-31
+revision = "c5ebcd40d208330abc697524c919956e692655cf"
+url = "https://huggingface.co/google/gemma-2-2b"
+licence = "Gemma Terms of Use and Gemma Prohibited Use Policy (not OSI); the adapter is a Model Derivative"
+licence_name = "Gemma"
+licence_url = "https://ai.google.dev/gemma/terms"
+prohibited_use_url = "https://ai.google.dev/gemma/prohibited_use_policy"
+terms_accepted = "2026-10-31"
+gated = true
+token_env = "HF_TOKEN"
+dtype = "bfloat16"
+# Gemma 2 caps attention logits (softcapping); the SDPA path does not apply the cap in training.
+attn_implementation = "eager"
+
+[data]
+id = "databricks/databricks-dolly-15k"
+revision = "bdd27f4d94b9c1f951818a7da7fd7aeea5dbff1a"
+file = "databricks-dolly-15k.jsonl"
+url = "https://huggingface.co/datasets/databricks/databricks-dolly-15k"
+licence = "CC-BY-SA-3.0"
+licence_url = "https://creativecommons.org/licenses/by-sa/3.0/"
+# data rule 2: written by Databricks employees, not model output.
+provenance = "human-written instruction/response pairs by Databricks employees; not model output"
+eval_fraction = 0.1
+# Item ids are 0-based line numbers in the file; both id lists go into the run record.
+split_seed = 1234
+
+[lora]
+r = 16
+alpha = 32
+dropout = 0.05
+target_modules = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+
+[train]
+max_seq_len = 1024
+micro_batch = 4
+grad_accum = 4
+gradient_checkpointing = true
+optimizer = "adamw"
+lr = 2e-4
+weight_decay = 0.0
+schedule = "cosine"
+warmup_ratio = 0.03
+epochs = 1
+max_grad_norm = 1.0
+seed = 1234
+deterministic = true
+cublas_workspace_config = ":4096:8"
+
+[checkpoint]
+every_steps = 100
+# Also a checkpoint after this much wall clock since the last one, whichever comes first.
+every_minutes = 10
+chunk_minutes = 40
+keep_local = 2
+# Private. Ciphertext only, under runs/<job name>/.
+hub_repo = "futuros/clara"
+
+[memory]
+# Refuse before loading weights when the start-of-run estimate exceeds this (A100-SXM4-40GB).
+limit_gib = 36.0
+
+# CPU drill (--dry-run): a tiny random Gemma-2 and synthetic records, same LoRA, optimizer,
+# schedule, accumulation and checkpoint cadence; SIGTERM at interrupt_at_step, then resume.
+[dry_run]
+hidden_size = 64
+intermediate_size = 128
+num_hidden_layers = 2
+num_attention_heads = 4
+num_key_value_heads = 2
+head_dim = 16
+records = 3200
+max_seq_len = 64
+interrupt_at_step = 150

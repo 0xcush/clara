@@ -1,0 +1,75 @@
+\section{Related work}
+\label{sec:related}
+% No claim is argued here; each paragraph places one component against the work it builds on.
+
+\paragraph{Tool use and planning.}
+Our model plans like a tool-using agent but is never trusted with arithmetic: it may only emit typed calls that
+parse and validate against fixed schemas before any answer text, and every figure it states must come from a
+tool result (\S\ref{sec:model}). Toolformer \cite{schick2023toolformer} teaches a model to insert API calls from a
+self-supervised signal, and ReAct \cite{yao2022react} interleaves free-text reasoning with actions whose
+observations feed back into the trace. BFCL \cite{patil2025bfcl} scores function calls by abstract-syntax-tree
+matching, and $\tau$-bench \cite{yao2024taubench} scores tool-using agents by the database state their calls
+produce; our scorer instead checks the figures of the final answer. The planners we train are Qwen3.5
+\cite{qwen2026qwen35x4b,qwen2026qwen35x9b} and Gemma~4 \cite{gemma2026gemma4}.
+
+\paragraph{Retrieval, citation and their evaluation.}
+Where citation benchmarks ask whether a cited passage supports a claim, we ask whether each figure equals the
+record it cites, and the receipt lets an auditor check that the cited record was in a signed snapshot.
+Retrieval-augmented generation \cite{lewis2020rag} conditions generation on retrieved passages; ALCE
+\cite{gao2023alce} asks the model to cite them and scores citation recall and precision against the passages;
+FActScore \cite{min2023factscore} decomposes long answers into atomic facts checked against a knowledge source;
+TruthfulQA \cite{lin2021truthfulqa} measures imitation of common falsehoods. Our strict score is closer to exact
+match over figures, and citation coverage, precision and faithfulness are scored per item beside it
+(\S\ref{sec:evaluation}).
+
+\paragraph{Certified optimisation and input-output analysis.}
+We use only the verification half of exact LP solving: the solver's answer is accepted when an independent
+checker, which never imports the solver, verifies the reported basis over the rationals, with a stated tolerance
+above a size threshold (\S\ref{sec:core}). Applegate et al.\ \cite{applegate2007exactlp} compute exact LP optima by
+solving in floating point and then recovering and verifying the optimal basis in rational arithmetic; HiGHS
+\cite{huangfu2018highs} is our solver, and completed MILP trees are exported in the VIPR format
+\cite{cheung2017vipr}. Input-output multipliers in the sense of Leontief \cite{leontief1936io} appear here only as
+an encrypted workload in \S\ref{sec:encrypted}; the core has no IO module.
+
+\paragraph{Provenance and transparency logs.}
+Our snapshots borrow the Merkle construction of transparency logs without the log: each snapshot is one signed
+commitment, with no timestamp and no consistency proof between snapshots, so receipts made before a key compromise
+cannot be told from those made after it. Merkle trees \cite{merkle1987signature} give logarithmic inclusion proofs
+over a committed set, and Certificate Transparency uses them for append-only public logs; we use the tree hashing
+and inclusion-proof algorithm of RFC 9162 \cite{rfc9162}, which obsoletes RFC 6962 \cite{rfc6962}, checked strictly
+against a signed root and a signed tree size. Sigstore \cite{newman2022sigstore} pairs keyless signing with a
+transparency log; we use the in-toto statement \cite{intoto-attestation} and DSSE envelope \cite{dsse} it carries,
+over JSON canonicalised by RFC 8785 \cite{rfc8785}, so a receipt can later be wrapped in a Sigstore bundle, but we
+sign with a long-lived Ed25519 key \cite{bernstein2012ed25519,rfc8032} held on one machine, because keyless signing
+needs an OIDC identity and a public log outside it (\S\ref{sec:receipts}).
+
+\paragraph{Homomorphic encryption.}
+Our CKKS runs are small and on CPU, and their security statement stops at IND-CPA, since we apply no noise
+flooding and decrypted outputs go only to the key holder (\S\ref{sec:encrypted}). CKKS \cite{cheon2017ckks}
+supports approximate arithmetic on packed real vectors, with security reduced to ring-LWE
+\cite{lyubashevsky2010rlwe}, whose parameter bounds are standardised \cite{albrecht2021hestandard}. Of the two
+libraries we considered, TenSEAL \cite{benaissa2021tenseal} installs from PyPI without a compiler, which the
+testbed lacks, and OpenFHE \cite{albadawi2022openfhe} is kept for comparison on the key host. Li and Micciancio
+\cite{li2021indcpad} showed a passive key-recovery attack on CKKS when decryptions are shared and introduced
+IND-CPA$^{\mathrm{D}}$ to capture it. Prior encrypted inference runs ResNet-20 under RNS-CKKS with bootstrapping
+\cite{lee2022fhednn} and transformers non-interactively under FHE \cite{zhang2025nexus}, or interactively under
+two-party protocols that pair homomorphic matrix products with secure non-linear protocols
+\cite{hao2022iron,pang2024bolt}.
+
+\paragraph{Secure computation for machine learning.}
+Our two-party protocol is deliberately minimal: additive sharing with Beaver multiplication
+\cite{beaver1991circuit} and local fixed-point truncation \cite{mohassel2017secureml}, semi-honest with static
+corruption of one party and a trusted dealer (\S\ref{sec:encrypted}). CrypTen \cite{knott2021crypten} offers
+secret-shared tensor computation for PyTorch under a semi-honest model, and MP-SPDZ \cite{keller2020mpspdz}
+implements a protocol suite spanning semi-honest and malicious adversaries with honest and dishonest majorities.
+Zero-knowledge proofs of inference are the complementary verifiability tool; \S\ref{sec:zkvm} reports a port of
+one such prover \cite{flashprove} to the testbed GPU, on that prover's own test model.
+
+\paragraph{Training privacy and documentation.}
+The adapters released here train only on open and synthetic data, so neither differential privacy nor
+memorisation tests apply to them; our programme requires both before any model trained on private data leaves
+our own hardware (\S\ref{sec:ethics}). Differential privacy \cite{dwork2006calibrating} and its stochastic-gradient
+form \cite{abadi2016dpsgd} bound what a trained model reveals about any one record; canary exposure
+\cite{carlini2019secretsharer} and extraction attacks \cite{carlini2021extracting} measure what it does reveal. We
+follow datasheets \cite{gebru2021datasheets} for the governance training set and model cards
+\cite{mitchell2019modelcards} for the encrypted-inference models.

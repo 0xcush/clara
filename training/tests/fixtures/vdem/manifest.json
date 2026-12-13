@@ -1,0 +1,124 @@
+{
+  "manifest_version": 1,
+  "generator": "training/clara_train/fetch.py",
+  "snapshot_dir": "snapshot",
+  "scope": {
+    "source": "vdem",
+    "countries": [
+      "ARG",
+      "BRA",
+      "CHL",
+      "HTI",
+      "COL"
+    ],
+    "series": [
+      "v2x_polyarchy",
+      "v2x_libdem",
+      "v2x_partipdem",
+      "v2x_delibdem",
+      "v2x_egaldem",
+      "v2x_rule",
+      "v2x_corr"
+    ],
+    "years": [
+      2014,
+      2021
+    ]
+  },
+  "sources": {
+    "vdem": {
+      "publisher": "V-Dem Institute, University of Gothenburg",
+      "dataset": "V-Dem Country-Year Dataset v16",
+      "distribution": "vdemdata R package 16.0, data/vdem.RData at commit f4dd26922e658442524dfd954bf14f7ebe622d5d",
+      "licence_id": "CC-BY-SA-4.0",
+      "licence_name": "Creative Commons Attribution-ShareAlike 4.0 International",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "licence_stated_at": "https://www.v-dem.net/data/the-v-dem-dataset/",
+      "licence_statement": "The V-Dem Dataset is publicly available and published under a Creative Commons Attribution-ShareAlike (CC BY-SA) 4.0 license. This means that anyone is free to use, adapt, and share the data, including for commercial purposes, provided that appropriate attribution is given and that any derivative products are distributed under the same license terms.",
+      "licence_verified_on": "2026-11-08",
+      "citation": "Coppedge, Michael, John Gerring, Carl Henrik Knutsen, Staffan I. Lindberg, Jan Teorell, David Altman, Fabio Angiolillo, Michael Bernhard, Agnes Cornell, M. Steven Fish, Linnea Fox, Lisa Gastaldi, Haakon Gjerløw, Adam Glynn, Ana Good God, Allen Hicken, Katrin Kinzelbach, Joshua Krusell, Kyle L. Marquardt, Kelly McMann, Valeriya Mechkova, Juraj Medzihorsky, Anja Neundorf, Pamela Paxton, Daniel Pemstein, Josefine Pernes, Johannes von Römer, Brigitte Seim, Rachel Sigman, Svend-Erik Skaaning, Jeffrey Staton, Aksel Sundström, Marcus Tannenberg, Eitan Tzelgov, Yi-ting Wang, Tore Wig, Steven Wilson and Daniel Ziblatt. 2026. \"V-Dem Country-Year Dataset v16\" Varieties of Democracy (V-Dem) Project. https://doi.org/10.23696/vdemds26",
+      "doi": "10.23696/vdemds26",
+      "attribution": "V-Dem Institute, Varieties of Democracy (V-Dem) Country-Year Dataset v16, CC BY-SA 4.0"
+    }
+  },
+  "series_licences": {
+    "v2x_polyarchy": {
+      "source": "vdem",
+      "licence_type": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "metadata_url": "https://www.v-dem.net/data/the-v-dem-dataset/",
+      "read_at": "2026-11-08T07:25:39Z"
+    },
+    "v2x_libdem": {
+      "source": "vdem",
+      "licence_type": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "metadata_url": "https://www.v-dem.net/data/the-v-dem-dataset/",
+      "read_at": "2026-11-08T07:25:39Z"
+    },
+    "v2x_partipdem": {
+      "source": "vdem",
+      "licence_type": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "metadata_url": "https://www.v-dem.net/data/the-v-dem-dataset/",
+      "read_at": "2026-11-08T07:25:39Z"
+    },
+    "v2x_delibdem": {
+      "source": "vdem",
+      "licence_type": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "metadata_url": "https://www.v-dem.net/data/the-v-dem-dataset/",
+      "read_at": "2026-11-08T07:25:39Z"
+    },
+    "v2x_egaldem": {
+      "source": "vdem",
+      "licence_type": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "metadata_url": "https://www.v-dem.net/data/the-v-dem-dataset/",
+      "read_at": "2026-11-08T07:25:39Z"
+    },
+    "v2x_rule": {
+      "source": "vdem",
+      "licence_type": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "metadata_url": "https://www.v-dem.net/data/the-v-dem-dataset/",
+      "read_at": "2026-11-08T07:25:39Z"
+    },
+    "v2x_corr": {
+      "source": "vdem",
+      "licence_type": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "metadata_url": "https://www.v-dem.net/data/the-v-dem-dataset/",
+      "read_at": "2026-11-08T07:25:39Z"
+    }
+  },
+  "not_covered": [],
+  "merkle": {
+    "scheme": "clara.receipts.snapshot/0",
+    "root": "dfc8e653d149cc56662596b8f42d1670e867dffaf49b92e0359001fbe99783f1",
+    "tree_size": 2,
+    "snapshot_id": "861b37be9cd16b794f23dbbdd4d78f0bcb2810256f408402638d3919d6e58a0c"
+  },
+  "files": [
+    {
+      "path": "vdem/raw/vdem.RData",
+      "source": "vdem",
+      "kind": "archive",
+      "url": "https://raw.githubusercontent.com/vdeminstitute/vdemdata/f4dd26922e658442524dfd954bf14f7ebe622d5d/data/vdem.RData",
+      "retrieved_at": "2026-11-08T07:25:39Z",
+      "sha256": "39b412d39a061c18f20c98e4ad4d6355b05a0441df31be4ee9aec420dc3d95ea",
+      "bytes": 33878255,
+      "media_type": "application/x-rdata"
+    },
+    {
+      "path": "vdem/data/v16.json",
+      "source": "vdem",
+      "kind": "data",
+      "generator": "training/clara_train/vdem.py",
+      "derived_from": "vdem/raw/vdem.RData",
+      "sha256": "4ac799a5f1ed7f1120c45678a52bc07d372ec0ad828483896cb4272712e33ea9",
+      "bytes": 30631,
+      "media_type": "application/json"
+    }
+  ]
+}

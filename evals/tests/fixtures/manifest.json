@@ -1,0 +1,245 @@
+{
+  "manifest_version": 1,
+  "generator": "evals/sources/fetch.py",
+  "snapshot_dir": "snapshot",
+  "scope": {
+    "source": "wb-wdi",
+    "countries": [
+      "ARG",
+      "BRA",
+      "CHL",
+      "HTI"
+    ],
+    "series": [
+      "NY.GDP.PCAP.CD",
+      "SP.DYN.LE00.IN",
+      "SI.POV.GINI"
+    ],
+    "years": [
+      2017,
+      2021
+    ],
+    "langs": [
+      "en",
+      "es",
+      "pt"
+    ]
+  },
+  "sources": {
+    "wb-wdi": {
+      "publisher": "World Bank",
+      "dataset": "World Development Indicators",
+      "api": "https://api.worldbank.org/v2/",
+      "licence_id": "CC-BY-4.0",
+      "licence_name": "Creative Commons Attribution 4.0 International",
+      "licence_url": "https://datacatalog.worldbank.org/public-licenses?fragment=cc",
+      "licence_stated_at": "https://datacatalog.worldbank.org/search/dataset/0037712/World-Development-Indicators",
+      "licence_verified_on": "2026-10-30",
+      "attribution": "World Bank, World Development Indicators"
+    }
+  },
+  "merkle": {
+    "scheme": "clara.receipts.snapshot/0",
+    "root": "3308924ff37b6e81d4fcc7b07db98f0b07047b7bd82e73f8e0dda7965b91bdef",
+    "tree_size": 28,
+    "snapshot_id": "6ed5118f00b4526acb311a78f734da410835c3e543f8dec03cecefeecb413179"
+  },
+  "files": [
+    {
+      "path": "wb-wdi/country/en.json",
+      "source": "wb-wdi",
+      "kind": "country",
+      "url": "https://api.worldbank.org/v2/en/country/ARG;BRA;CHL;HTI?format=json&per_page=1000",
+      "retrieved_at": "2026-10-30T09:51:10Z",
+      "sha256": "9f23dda106d4e33bb6f75ee77dcd90268e945981701f733f5423389a3931862d",
+      "bytes": 1694,
+      "media_type": "application/json",
+      "licence_id": "CC-BY-4.0",
+      "licence_name": "Creative Commons Attribution 4.0 International",
+      "licence_url": "https://datacatalog.worldbank.org/public-licenses?fragment=cc",
+      "licence_stated_at": "https://datacatalog.worldbank.org/search/dataset/0037712/World-Development-Indicators"
+    },
+    {
+      "path": "wb-wdi/country/es.json",
+      "source": "wb-wdi",
+      "kind": "country",
+      "url": "https://api.worldbank.org/v2/es/country/ARG;BRA;CHL;HTI?format=json&per_page=1000",
+      "retrieved_at": "2026-10-30T09:51:11Z",
+      "sha256": "b88c6c529b03dbbaaa2ba6a3fe5453282aae31aac4caa831d697bfbf349a7a54",
+      "bytes": 1780,
+      "media_type": "application/json",
+      "licence_id": "CC-BY-4.0",
+      "licence_name": "Creative Commons Attribution 4.0 International",
+      "licence_url": "https://datacatalog.worldbank.org/public-licenses?fragment=cc",
+      "licence_stated_at": "https://datacatalog.worldbank.org/search/dataset/0037712/World-Development-Indicators"
+    },
+    {
+      "path": "wb-wdi/data/NY.GDP.PCAP.CD.json",
+      "source": "wb-wdi",
+      "kind": "data",
+      "url": "https://api.worldbank.org/v2/en/country/ARG;BRA;CHL;HTI/indicator/NY.GDP.PCAP.CD?format=json&date=2017:2021&per_page=20000",
+      "retrieved_at": "2026-10-30T09:51:15Z",
+      "sha256": "604d72e6d6387770eba31d396ccb2379dcb373f64243a315e8b4e76e68cb5dcc",
+      "bytes": 4437,
+      "media_type": "application/json",
+      "licence_id": "CC-BY-4.0",
+      "licence_name": "Creative Commons Attribution 4.0 International",
+      "licence_url": "https://datacatalog.worldbank.org/public-licenses?fragment=cc",
+      "licence_stated_at": "https://datacatalog.worldbank.org/search/dataset/0037712/World-Development-Indicators"
+    },
+    {
+      "path": "wb-wdi/data/SI.POV.GINI.json",
+      "source": "wb-wdi",
+      "kind": "data",
+      "url": "https://api.worldbank.org/v2/en/country/ARG;BRA;CHL;HTI/indicator/SI.POV.GINI?format=json&date=2017:2021&per_page=20000",
+      "retrieved_at": "2026-10-30T09:51:23Z",
+      "sha256": "36a22d6f9377e7e02631795b41f2c5fd9927bcbe11fdd1dc0d9fc1df55a5e698",
+      "bytes": 3777,
+      "media_type": "application/json",
+      "licence_id": "CC-BY-4.0",
+      "licence_name": "Creative Commons Attribution 4.0 International",
+      "licence_url": "https://datacatalog.worldbank.org/public-licenses?fragment=cc",
+      "licence_stated_at": "https://datacatalog.worldbank.org/search/dataset/0037712/World-Development-Indicators"
+    },
+    {
+      "path": "wb-wdi/data/SP.DYN.LE00.IN.json",
+      "source": "wb-wdi",
+      "kind": "data",
+      "url": "https://api.worldbank.org/v2/en/country/ARG;BRA;CHL;HTI/indicator/SP.DYN.LE00.IN?format=json&date=2017:2021&per_page=20000",
+      "retrieved_at": "2026-10-30T09:51:19Z",
+      "sha256": "2e985c0a0e33c3d909e8a1bfb18298583ea869a7deaf9b5c297a916cd25f5714",
+      "bytes": 4457,
+      "media_type": "application/json",
+      "licence_id": "CC-BY-4.0",
+      "licence_name": "Creative Commons Attribution 4.0 International",
+      "licence_url": "https://datacatalog.worldbank.org/public-licenses?fragment=cc",
+      "licence_stated_at": "https://datacatalog.worldbank.org/search/dataset/0037712/World-Development-Indicators"
+    },
+    {
+      "path": "wb-wdi/indicator/en/NY.GDP.PCAP.CD.json",
+      "source": "wb-wdi",
+      "kind": "indicator",
+      "url": "https://api.worldbank.org/v2/en/indicator/NY.GDP.PCAP.CD?format=json",
+      "retrieved_at": "2026-10-30T09:51:12Z",
+      "sha256": "96520c3a22b1f9da1c7456349a6e70b1643db88d427671faced17cb8b9eaf907",
+      "bytes": 1044,
+      "media_type": "application/json",
+      "licence_id": "CC-BY-4.0",
+      "licence_name": "Creative Commons Attribution 4.0 International",
+      "licence_url": "https://datacatalog.worldbank.org/public-licenses?fragment=cc",
+      "licence_stated_at": "https://datacatalog.worldbank.org/search/dataset/0037712/World-Development-Indicators"
+    },
+    {
+      "path": "wb-wdi/indicator/en/SI.POV.GINI.json",
+      "source": "wb-wdi",
+      "kind": "indicator",
+      "url": "https://api.worldbank.org/v2/en/indicator/SI.POV.GINI?format=json",
+      "retrieved_at": "2026-10-30T09:51:20Z",
+      "sha256": "e377bf82b38024748153880ff90c0106a0ef0fd8cb04761146cc60a2609cab3d",
+      "bytes": 1494,
+      "media_type": "application/json",
+      "licence_id": "CC-BY-4.0",
+      "licence_name": "Creative Commons Attribution 4.0 International",
+      "licence_url": "https://datacatalog.worldbank.org/public-licenses?fragment=cc",
+      "licence_stated_at": "https://datacatalog.worldbank.org/search/dataset/0037712/World-Development-Indicators"
+    },
+    {
+      "path": "wb-wdi/indicator/en/SP.DYN.LE00.IN.json",
+      "source": "wb-wdi",
+      "kind": "indicator",
+      "url": "https://api.worldbank.org/v2/en/indicator/SP.DYN.LE00.IN?format=json",
+      "retrieved_at": "2026-10-30T09:51:16Z",
+      "sha256": "a39cb6fddfbbb953053690366243dffe77a266c4deae79c46ce5a06da9f5fc31",
+      "bytes": 969,
+      "media_type": "application/json",
+      "licence_id": "CC-BY-4.0",
+      "licence_name": "Creative Commons Attribution 4.0 International",
+      "licence_url": "https://datacatalog.worldbank.org/public-licenses?fragment=cc",
+      "licence_stated_at": "https://datacatalog.worldbank.org/search/dataset/0037712/World-Development-Indicators"
+    },
+    {
+      "path": "wb-wdi/indicator/es/NY.GDP.PCAP.CD.json",
+      "source": "wb-wdi",
+      "kind": "indicator",
+      "url": "https://api.worldbank.org/v2/es/indicator/NY.GDP.PCAP.CD?format=json",
+      "retrieved_at": "2026-10-30T09:51:13Z",
+      "sha256": "b6297821dd878ff02f5ddae0cfdbb266d7445e3beccf637d6343b037b0e5737e",
+      "bytes": 868,
+      "media_type": "application/json",
+      "licence_id": "CC-BY-4.0",
+      "licence_name": "Creative Commons Attribution 4.0 International",
+      "licence_url": "https://datacatalog.worldbank.org/public-licenses?fragment=cc",
+      "licence_stated_at": "https://datacatalog.worldbank.org/search/dataset/0037712/World-Development-Indicators"
+    },
+    {
+      "path": "wb-wdi/indicator/es/SI.POV.GINI.json",
+      "source": "wb-wdi",
+      "kind": "indicator",
+      "url": "https://api.worldbank.org/v2/es/indicator/SI.POV.GINI?format=json",
+      "retrieved_at": "2026-10-30T09:51:21Z",
+      "sha256": "8c7e34c3db29df3b4dfe0b1eee8cd1afa1037a2184c25407209f55a4e19c4a61",
+      "bytes": 1371,
+      "media_type": "application/json",
+      "licence_id": "CC-BY-4.0",
+      "licence_name": "Creative Commons Attribution 4.0 International",
+      "licence_url": "https://datacatalog.worldbank.org/public-licenses?fragment=cc",
+      "licence_stated_at": "https://datacatalog.worldbank.org/search/dataset/0037712/World-Development-Indicators"
+    },
+    {
+      "path": "wb-wdi/indicator/es/SP.DYN.LE00.IN.json",
+      "source": "wb-wdi",
+      "kind": "indicator",
+      "url": "https://api.worldbank.org/v2/es/indicator/SP.DYN.LE00.IN?format=json",
+      "retrieved_at": "2026-10-30T09:51:17Z",
+      "sha256": "48a7ed65b582c272fa7e8333b618e04d6d8ab46806d13bc35f8893aaf6202499",
+      "bytes": 1086,
+      "media_type": "application/json",
+      "licence_id": "CC-BY-4.0",
+      "licence_name": "Creative Commons Attribution 4.0 International",
+      "licence_url": "https://datacatalog.worldbank.org/public-licenses?fragment=cc",
+      "licence_stated_at": "https://datacatalog.worldbank.org/search/dataset/0037712/World-Development-Indicators"
+    },
+    {
+      "path": "wb-wdi/indicator/pt/NY.GDP.PCAP.CD.json",
+      "source": "wb-wdi",
+      "kind": "indicator",
+      "url": "https://api.worldbank.org/v2/pt/indicator/NY.GDP.PCAP.CD?format=json",
+      "retrieved_at": "2026-10-30T09:51:14Z",
+      "sha256": "aeb0c0bc1ab0e4a796a9b6a9a0532619bb32215bfffa839d9373b170e7ae840d",
+      "bytes": 807,
+      "media_type": "application/json",
+      "licence_id": "CC-BY-4.0",
+      "licence_name": "Creative Commons Attribution 4.0 International",
+      "licence_url": "https://datacatalog.worldbank.org/public-licenses?fragment=cc",
+      "licence_stated_at": "https://datacatalog.worldbank.org/search/dataset/0037712/World-Development-Indicators"
+    },
+    {
+      "path": "wb-wdi/indicator/pt/SI.POV.GINI.json",
+      "source": "wb-wdi",
+      "kind": "indicator",
+      "url": "https://api.worldbank.org/v2/pt/indicator/SI.POV.GINI?format=json",
+      "retrieved_at": "2026-10-30T09:51:22Z",
+      "sha256": "c5accdef3bb5d9e1ea8226035b0c3dc5fe1ff2c1bbdccd9cf15c5602817637df",
+      "bytes": 1337,
+      "media_type": "application/json",
+      "licence_id": "CC-BY-4.0",
+      "licence_name": "Creative Commons Attribution 4.0 International",
+      "licence_url": "https://datacatalog.worldbank.org/public-licenses?fragment=cc",
+      "licence_stated_at": "https://datacatalog.worldbank.org/search/dataset/0037712/World-Development-Indicators"
+    },
+    {
+      "path": "wb-wdi/indicator/pt/SP.DYN.LE00.IN.json",
+      "source": "wb-wdi",
+      "kind": "indicator",
+      "url": "https://api.worldbank.org/v2/pt/indicator/SP.DYN.LE00.IN?format=json",
+      "retrieved_at": "2026-10-30T09:51:18Z",
+      "sha256": "5b104b1dcb5ff3b345d59c0261a1d0c8d49c26c726c9014ad2bf14aa01863de5",
+      "bytes": 1090,
+      "media_type": "application/json",
+      "licence_id": "CC-BY-4.0",
+      "licence_name": "Creative Commons Attribution 4.0 International",
+      "licence_url": "https://datacatalog.worldbank.org/public-licenses?fragment=cc",
+      "licence_stated_at": "https://datacatalog.worldbank.org/search/dataset/0037712/World-Development-Indicators"
+    }
+  ]
+}

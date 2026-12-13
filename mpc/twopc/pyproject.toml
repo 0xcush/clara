@@ -1,0 +1,28 @@
+[project]
+name = "clara-twopc"
+version = "0.1.0"
+description = "Two-party secret-shared inference of the clara_fhe MLP (and optional attention block)"
+requires-python = "==3.11.*"
+dependencies = [
+    "numpy==2.4.6",
+    "clara-fhe",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+]
+
+[tool.uv.sources]
+clara-fhe = { path = "../../fhe", editable = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["clara_twopc"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"

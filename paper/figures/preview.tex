@@ -1,0 +1,45 @@
+% Preview of the TikZ figures outside main.tex, at a 6.5in text width:
+%   tectonic -X compile --outdir paper/figures paper/figures/preview.tex
+% Each figure's size is written to the log as "FIGSIZE <file>: <width> by <height>".
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[margin=1in]{geometry}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
+\pagestyle{empty}
+
+\newsavebox\figbox
+\newcommand{\sizedfigure}[1]{%
+  \sbox\figbox{\input{#1}}%
+  \typeout{FIGSIZE #1: \the\wd\figbox\space by \the\dimexpr\ht\figbox+\dp\figbox\relax\space
+    (textwidth \the\textwidth)}%
+  \usebox\figbox}
+
+\begin{document}
+
+\begin{figure}[p]
+  \centering
+  \sizedfigure{architecture.tex}
+  \caption{Draft. One answer end to end and the auditor's trust boundary (F1; C1, C7).}
+  \label{fig:architecture}
+\end{figure}
+\clearpage
+
+\begin{figure}[p]
+  \centering
+  \sizedfigure{receipt.tex}
+  \caption{Draft. Receipt structure and the Merkle snapshot it commits to (F2; C7, C9).}
+  \label{fig:receipt}
+\end{figure}
+\clearpage
+
+\begin{figure}[p]
+  \centering
+  \sizedfigure{threat_model.tex}
+  \caption{Draft. Confidentiality settings: who holds the keys, the weights and the inputs (F4; C18, C26,
+    C31).}
+  \label{fig:threat-model}
+\end{figure}
+
+\end{document}
