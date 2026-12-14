@@ -214,9 +214,9 @@ Conventions:
 ### 15 Code, data and model availability
 - Unnumbered (`\section*`), after the conclusion. What each artefact is and its licence as §12 states it: benchmark
   files CC BY-SA 4.0 (WB series CC BY 4.0, V-Dem CC BY-SA 4.0), `evals/bench` CC BY 4.0, adapters CC BY-SA 4.0
-  beside the base model's Apache-2.0; code licence Apache-2.0; locations marked
-  `[URL at release]`. Held-out splits and adapters on the Hugging Face repository, pinned by
-  revision and sha256 in `bella/jobs/eval-*.toml`; frontier transcripts scored, not released (C22, C30, C32, C33).
+  beside the base model's Apache-2.0; code licence Apache-2.0; code on GitHub (`0xcush/clara`), benchmark on Hugging Face
+  (`kux42/clara-gov-sft`), adapters on Hugging Face (`kux42/clara`), checked by sha256 against the pins in
+  `bella/jobs/eval-*.toml`; frontier transcripts scored, not released (C22, C30, C32, C33).
 
 ### 16 Acknowledgements
 - Unnumbered, before the bibliography. The RedCLARA / CEDIA BELLA II testbed (A100 sessions, at most two at once

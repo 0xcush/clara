@@ -3,9 +3,9 @@
 
 This appendix gives, for each result that carries a table in the paper, where its code lives, the command that
 produced it, the data it read and the job configuration that pinned it. Experiment ids are those of
-\path{paper/CLAIMS.md}. Until release the item files, the snapshot files and the adapters sit in a private
-Hugging Face repository, pinned by revision and sha256 in the job files; the adapters are age ciphertext there
-(Code, data and model availability). A reproduction outside our keys needs its own age recipients in \path{bella/keys/} and
+\path{paper/CLAIMS.md}. The job files pin the item files, the snapshot files and the adapters by revision and sha256 in
+the testbed's checkpoint repository, where the adapters are age ciphertext; the public benchmark and adapters are
+listed in Code, data and model availability. A reproduction outside our keys needs its own age recipients in \path{bella/keys/} and
 its own checkpoint repository in each job's \texttt{[checkpoint]} section, and then compares decrypted results with
 ours, not ciphertexts.
 

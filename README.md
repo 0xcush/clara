@@ -20,6 +20,18 @@ From the paper: on 300 held-out items the adapter reached **0.880** strict accur
 **Claude Opus** and **Grok 4.7** scored **0.893** and **0.857**. The interval of each paired difference included
 zero, so the test detected no difference and does not establish equivalence.
 
+## Models and data
+
+| What | Where |
+|---|---|
+| Ten LoRA adapters (Qwen3.5-9B and 4B, Gemma 4 E4B and 12B) with model cards | [`kux42/clara`](https://huggingface.co/kux42/clara) |
+| Governance benchmark gov-sft v1 to v4 (train and three held-out splits, sha256 per file) | [`kux42/clara-gov-sft`](https://huggingface.co/datasets/kux42/clara-gov-sft) |
+
+The job configs in `bella/jobs/` record the testbed runs. They pin the item files by sha256, so the public benchmark
+files can be checked against them directly. The encrypted run checkpoints and the data snapshot they also refer to are
+kept in a private checkpoint repository, whose name appears in the configs as `futuros/clara`; the public adapters are
+the decrypted weights.
+
 ## Verify a receipt in three commands
 
 Requires [uv](https://docs.astral.sh/uv/).
