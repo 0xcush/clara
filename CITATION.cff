@@ -5,7 +5,6 @@ type: software
 authors:
   - family-names: Alburez
     given-names: Marcus
-    affiliation: Futuros Institute
 license: Apache-2.0
 repository-code: "https://github.com/0xcush/clara"
 url: "https://www.ladp.io/papers/a-small-open-model-for-public-decisions.pdf"
