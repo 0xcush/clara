@@ -74,7 +74,7 @@ The GPU jobs in `bella/` run on an A100; their tests run on CPU.
 | Path | What it is |
 |---|---|
 | [`core/`](core/) | Deterministic core: LP/MILP budget allocation with certificates and an exact checker, appraisal (NPV, BCR, IRR), microsimulation, canonical JSON (RFC 8785) |
-| [`receipts/`](receipts/) | Receipt producer (`clara_receipts`) and the independent verifier (`receipts/verify`), Merkle snapshots, JSON schemas |
+| [`receipts/`](receipts/) | Receipt producer (`clara_receipts`) and the independent verifier (`receipts/verify`), Merkle snapshots, JSON schemas. Also published on its own as [clara-receipts](https://github.com/0xcush/clara-receipts) |
 | [`training/`](training/) | Governance dataset builders (World Bank WDI/WGI, V-Dem), SFT and GRPO code, reward and leak filters |
 | [`evals/`](evals/) | Agent evaluation harness, cited-accuracy bench, paired bootstrap tables, receipt overhead |
 | [`bella/`](bella/) | Job scripts for the A100 testbed: launcher, bundle gate, encrypted checkpoints and outputs, job configs |
